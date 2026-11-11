@@ -8,25 +8,160 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/landing.css">
 </head>
-<body>
+<body class="home-page">
   <div id="site-header"></div>
+
+  <section class="customer-dashboard" aria-labelledby="dashboard-welcome-title">
+    <main class="dashboard-main">
+      <div class="dashboard-content">
+        <div class="dashboard-welcome-row">
+          <div class="dashboard-copy">
+            <span class="dashboard-eyebrow"><span aria-hidden="true">✦</span> YOUR STUDY SPACE</span>
+            <h1 id="dashboard-welcome-title">Hello, StudyBuddy! <span aria-hidden="true">♡</span></h1>
+            <p>Ready to make your next school day brighter?</p>
+            <a href="shop.html" class="dashboard-explore-button">Explore Shop <span aria-hidden="true">→</span></a>
+          </div>
+
+          <div class="dashboard-stationery" role="img" aria-label="A cheerful arrangement of colorful notebooks, books, pens, pencils, highlighters, sticky notes, and a pencil case">
+            <span class="dashboard-sparkle dashboard-sparkle-one" aria-hidden="true">✦</span>
+            <span class="dashboard-sparkle dashboard-sparkle-two" aria-hidden="true">✧</span>
+            <div class="dashboard-supply dashboard-supply-notebook"><img src="images/notebook.jpg.png" alt=""></div>
+            <div class="dashboard-supply dashboard-supply-book"><img src="images/composition-notebook.jpg" alt=""></div>
+            <div class="dashboard-supply dashboard-supply-pencil"><img src="images/mechanical-pencil - Copy.jpg" alt=""></div>
+            <div class="dashboard-supply dashboard-supply-highlighter"><img src="images/highlighter - Copy.jpg" alt=""></div>
+            <div class="dashboard-supply dashboard-supply-case"><img src="images/pencil-case.jpg.png" alt=""></div>
+            <div class="dashboard-supply dashboard-supply-sticky"><img src="images/sticky-notes - Copy.jpg" alt=""></div>
+            <span class="dashboard-sticker" aria-hidden="true">✎<span>make<br>today count</span></span>
+          </div>
+        </div>
+
+        <section class="dashboard-card-section" aria-labelledby="dashboard-shortcuts-title">
+          <div class="dashboard-card-section-heading">
+            <div>
+              <span class="dashboard-section-eyebrow">HERE FOR YOU</span>
+              <h2 id="dashboard-shortcuts-title">Your StudyBuddy shortcuts</h2>
+            </div>
+            <span class="dashboard-section-doodle" aria-hidden="true">✿</span>
+          </div>
+          <div class="dashboard-shortcuts" aria-label="Quick links">
+            <a href="orders.html" class="dashboard-shortcut dashboard-shortcut-card-orders">
+              <span class="dashboard-shortcut-icon dashboard-shortcut-orders" aria-hidden="true">▤</span>
+              <span><strong>My Orders</strong><small>View and track your purchases.</small></span>
+              <span class="dashboard-shortcut-arrow" aria-hidden="true">→</span>
+            </a>
+            <a href="cart.html" class="dashboard-shortcut dashboard-shortcut-card-cart">
+              <span class="dashboard-shortcut-icon dashboard-shortcut-cart" aria-hidden="true">♡</span>
+              <span><strong>My Cart</strong><small>Check the items in your cart.</small></span>
+              <span class="dashboard-shortcut-arrow" aria-hidden="true">→</span>
+            </a>
+            <a href="shop.html" class="dashboard-shortcut dashboard-shortcut-card-shop">
+              <span class="dashboard-shortcut-icon dashboard-shortcut-shop" aria-hidden="true">✎</span>
+              <span><strong>Shop Supplies</strong><small>Browse our school supplies shop.</small></span>
+              <span class="dashboard-shortcut-arrow" aria-hidden="true">→</span>
+            </a>
+            <a href="contact.html" class="dashboard-shortcut dashboard-shortcut-card-help">
+              <span class="dashboard-shortcut-icon dashboard-shortcut-help" aria-hidden="true">☏</span>
+              <span><strong>Need Help?</strong><small>We’re happy to help you.</small></span>
+              <span class="dashboard-shortcut-arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </section>
 
   <section class="hero">
     <div class="container">
-      <h1>Hello, student! <br>Welcome to <span style="color:var(--pink)">StudyBuddy Supplies</span></h1>
-      <p>Your one-stop shop for cute and affordable school supplies. Everything you need for a productive school year.</p>
-      <a href="shop.html" class="btn btn-primary">Shop Now</a>
-      <div class="hero-image">
-        <img src="https://placehold.co/900x400/fde2e8/5b4b6a?text=School+Supplies" alt="School supplies flat lay" style="width:100%;max-width:860px;border-radius:24px;">
+      <div class="hero-copy">
+        <span class="hero-eyebrow">BACK TO SCHOOL, MADE FUN</span>
+        <h1>Make every study<br>day a <span>little brighter!</span></h1>
+        <p>Cute and affordable school essentials to keep you ready, organized, and inspired.</p>
+        <div class="hero-actions">
+          <a href="shop.html" class="btn btn-primary">Shop Now <span aria-hidden="true">→</span></a>
+          <a href="#categories" class="btn btn-outline">Explore</a>
+        </div>
+        <div class="hero-note"><span aria-hidden="true">♡</span> Little things for big ideas</div>
+      </div>
+      <div class="hero-visual" aria-label="A colorful collection of school supplies">
+        <span class="hero-sparkle sparkle-one" aria-hidden="true">✦</span>
+        <span class="hero-sparkle sparkle-two" aria-hidden="true">✧</span>
+        <span class="hero-orbit" aria-hidden="true"></span>
+        <figure class="supply-card supply-notebooks">
+          <img src="images/notebook.jpg.png" alt="Colorful spiral notebooks">
+        </figure>
+        <figure class="supply-card supply-case">
+          <img src="images/pencil-case.jpg.png" alt="Pastel pencil cases">
+        </figure>
+        <figure class="supply-card supply-pens">
+          <img src="images/ballpoint-pen - Copy.jpg" alt="Colorful pens">
+        </figure>
+        <figure class="supply-card supply-crayons">
+          <img src="images/colored-pencils - Copy.jpg" alt="A set of colored pencils">
+        </figure>
+        <div class="hero-calculator" role="img" aria-label="A cute pink calculator">
+          <span class="calculator-screen"></span>
+          <span class="calculator-keys" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="floating-note"><span aria-hidden="true">♡</span> ready for bright ideas</div>
       </div>
     </div>
   </section>
 
-  <section class="section" id="categories" style="background:#f3e8ff;">
+  <section class="home-features" aria-label="Why shop with StudyBuddy Supplies">
+    <div class="container feature-grid">
+      <article class="feature-card feature-cute">
+        <span class="feature-icon" aria-hidden="true">✿</span>
+        <div>
+          <h2>Cute Essentials</h2>
+          <p>Sweet little finds for your everyday school routine.</p>
+        </div>
+      </article>
+      <article class="feature-card feature-budget">
+        <span class="feature-icon" aria-hidden="true">♡</span>
+        <div>
+          <h2>Budget-Friendly</h2>
+          <p>Feel-good favorites at prices students will love.</p>
+        </div>
+      </article>
+      <article class="feature-card feature-ready">
+        <span class="feature-icon" aria-hidden="true">✎</span>
+        <div>
+          <h2>Study-Ready Picks</h2>
+          <p>Handy supplies to keep you organized and inspired.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section home-categories" id="categories">
     <div class="container">
-      <h2 class="section-title">Shop by Category</h2>
-      <p class="section-subtitle">Find exactly what you need</p>
+      <h2 class="section-title">Find Your Study Vibe</h2>
+      <p class="section-subtitle">Pick a favorite and get ready to make something wonderful</p>
+      <div class="category-card-grid">
+        <a class="category-card category-writing" href="shop.html?cat=writing">
+          <span class="category-image"><img src="images/ballpen.jpg.png" alt="Colorful ballpoint pens"></span>
+          <span class="category-card-title">Writing Tools</span>
+          <span class="category-card-link">Find your flow <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="category-card category-notebooks" href="shop.html?cat=paper">
+          <span class="category-image"><img src="images/notebook.jpg.png" alt="Colorful spiral notebooks"></span>
+          <span class="category-card-title">Notebooks</span>
+          <span class="category-card-link">Dream it on paper <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="category-card category-art" href="shop.html?cat=art">
+          <span class="category-image"><img src="images/colored-pencils.jpg.png" alt="A colorful set of colored pencils"></span>
+          <span class="category-card-title">Art Supplies</span>
+          <span class="category-card-link">Make something lovely <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="category-card category-essentials" href="shop.html?cat=all">
+          <span class="category-image"><img src="images/school-bag.jpg.png" alt="A pastel school backpack"></span>
+          <span class="category-card-title">School Essentials</span>
+          <span class="category-card-link">See all the favorites <span aria-hidden="true">→</span></span>
+        </a>
+      </div>
+      <h3 class="category-browse-title">Browse all categories</h3>
       <div class="category-filters" id="category-list"></div>
     </div>
   </section>
@@ -39,6 +174,12 @@
   <script src="js/orders.js"></script>
   <script src="js/main.js"></script>
   <script>
+    const dashboardUser = getCurrentUser();
+    if (dashboardUser && dashboardUser.role === 'customer') {
+      document.body.classList.add('customer-dashboard-page');
+      document.title = 'My Dashboard | StudyBuddy Supplies';
+    }
+
     renderHeader();
     renderFooter();
     initMobileMenu();
@@ -48,6 +189,7 @@
     categoryList.innerHTML = CATEGORIES.map(c => `
       <a href="shop.html?cat=${c.id}" class="filter-btn">${c.name}</a>
     `).join('');
+
   </script>
 </body>
 </html>

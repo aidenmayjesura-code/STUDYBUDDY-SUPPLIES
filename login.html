@@ -45,12 +45,13 @@
         </div>
 
         <button type="submit" class="btn btn-primary" id="login-btn" style="width:100%; margin-top:10px;">Login</button>
+        <p class="account-prompt">Don't have an account yet? <a href="signup.html">Create Account</a></p>
       </form>
 
       <div id="login-toast" class="login-toast"></div>
 
       <div class="login-footer">
-        <p>Frontend demo — sessions saved in browser only.</p>
+        <p>Demo only — passwords, accounts, and sessions are stored in this browser; this is not secure authentication.</p>
     </div>
   </div>
 </div>
@@ -66,6 +67,10 @@
     const loginSubtitle = document.getElementById('login-subtitle');
     const loginBtn = document.getElementById('login-btn');
     const loginToast = document.getElementById('login-toast');
+
+    if (new URLSearchParams(location.search).get('registered') === '1') {
+      showRegistrationSuccess();
+    }
 
     // Already logged in? Redirect accordingly.
     if (typeof isLoggedIn === 'function' && isLoggedIn()) {
@@ -95,6 +100,10 @@
       setTimeout(() => { loginToast.classList.remove('show'); }, 3500);
     }
 
+    function showRegistrationSuccess() {
+      showToast('Your account was created successfully. Please log in.', 'success');
+    }
+
     function showError(id, show) {
       const el = document.getElementById(id);
       const input = document.getElementById(id.replace('-error', ''));
@@ -111,7 +120,7 @@
       } else {
         showError('username-error', false);
       }
-      if (!passwordInput.value.trim()) {
+      if (!passwordInput.value) {
         showError('password-error', true);
         valid = false;
       } else {
@@ -129,7 +138,7 @@
 
       setTimeout(() => {
         const isAdminLogin = adminCheckbox.checked;
-        const result = login(usernameInput.value.trim(), passwordInput.value.trim(), isAdminLogin ? 'admin' : 'customer');
+        const result = login(usernameInput.value.trim(), passwordInput.value, isAdminLogin ? 'admin' : 'customer');
         if (result.ok) {
           setSession(result.user);
           if (result.user.role === 'admin') {

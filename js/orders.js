@@ -5,7 +5,14 @@
 
 const ORDER_STORAGE_KEY = 'studyBuddy_orders';
 
-const ORDER_STATUSES = ['Pending', 'Confirmed', 'Preparing', 'Ready for Pickup', 'Completed', 'Cancelled'];
+const ORDER_STATUSES = ['Pending', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled', 'Ready for Pickup', 'Completed'];
+const ORDER_TRACKING_STATUSES = ['Pending', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered'];
+
+function getOrderTrackingIndex(status) {
+  if (status === 'Ready for Pickup') return ORDER_TRACKING_STATUSES.indexOf('Preparing');
+  if (status === 'Completed') return ORDER_TRACKING_STATUSES.indexOf('Delivered');
+  return ORDER_TRACKING_STATUSES.indexOf(status);
+}
 
 function getOrders() {
   return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY)) || [];
@@ -26,6 +33,7 @@ function generateOrderNumber() {
 
 function placeOrder(customerInfo, items, total) {
   const orders = getOrders();
+  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
 
   // Reduce stock for each ordered item (once per order)
   for (const item of items) {
@@ -47,9 +55,16 @@ function placeOrder(customerInfo, items, total) {
     status: 'Pending',
     stockReduced: true,
     customer: customerInfo,
+    customerAccount: currentUser && currentUser.role === 'customer'
+      ? {
+          username: currentUser.username || '',
+          email: currentUser.email || ''
+        }
+      : null,
     items: items.map(i => ({
       id: i.product.id,
       name: i.product.name,
+      image: i.product.image || '',
       color: i.color,
       size: i.size,
       unitPrice: i.unitPrice,
@@ -61,6 +76,7 @@ function placeOrder(customerInfo, items, total) {
   };
   orders.unshift(order);
   saveOrders(orders);
+  window.dispatchEvent(new Event('ordersUpdated'));
   return order;
 }
 
@@ -68,7 +84,26 @@ function getOrder(number) {
   return getOrders().find(o => o.number === number);
 }
 
+function getOrdersForCurrentCustomer() {
+  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (!currentUser || currentUser.role !== 'customer') return [];
+
+  const username = String(currentUser.username || '').trim().toLowerCase();
+  const email = String(currentUser.email || '').trim().toLowerCase();
+  if (!username && !email) return [];
+
+  return getOrders().filter(order => {
+    const account = order.customerAccount;
+    if (!account) return false;
+    return (email && String(account.email || '').trim().toLowerCase() === email) ||
+      (username && String(account.username || '').trim().toLowerCase() === username);
+  });
+}
+
 function updateOrderStatus(orderNumber, newStatus) {
+  if (typeof isAdmin !== 'function' || !isAdmin()) {
+    throw new Error('Only an administrator can update order status.');
+  }
   if (!ORDER_STATUSES.includes(newStatus)) {
     throw new Error('Invalid order status.');
   }
@@ -82,7 +117,7 @@ function updateOrderStatus(orderNumber, newStatus) {
     return true;
   }
 
-  // Leaving Cancelled: stock was restored, reduce it again.
+  // Leaving a cancelled state restores stock only if cancellation had restored it.
   if (oldStatus === 'Cancelled' && newStatus !== 'Cancelled' && order.stockReduced === false) {
     for (const item of order.items) {
       const product = getProduct(item.id);
@@ -166,7 +201,7 @@ function getCustomers() {
 
 function getTotalSales() {
   return getOrders()
-    .filter(o => o.status === 'Completed')
+    .filter(o => o.status === 'Delivered' || o.status === 'Completed')
     .reduce((sum, o) => sum + o.total, 0);
 }
 
@@ -175,5 +210,5 @@ function getPendingOrders() {
 }
 
 function getCompletedOrders() {
-  return getOrders().filter(o => o.status === 'Completed');
+  return getOrders().filter(o => o.status === 'Delivered' || o.status === 'Completed');
 }

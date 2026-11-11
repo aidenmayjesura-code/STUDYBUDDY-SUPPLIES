@@ -206,6 +206,8 @@ table.admin-table tr:hover td {
 .status-Pending { background: var(--yellow-light); color: #856404; }
 .status-Confirmed { background: var(--blue-light); color: #1d6fae; }
 .status-Preparing { background: var(--lavender-light); color: #6b21a8; }
+.status-Out-for-Delivery { background: #fce5ef; color: #a52c64; }
+.status-Delivered { background: #e8d9fa; color: #704b98; }
 .status-Ready-for-Pickup { background: var(--mint-light); color: #1f7a4d; }
 .status-Completed { background: #e2e8f0; color: #334155; }
 .status-Cancelled { background: var(--pink-light); color: #c94f6b; }

@@ -3,60 +3,125 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Contact Us | StudyBuddy Supplies</title>
+  <title>Get in Touch! | StudyBuddy Supplies</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/contact.css">
 </head>
-<body>
+<body class="contact-page">
   <div id="site-header"></div>
 
-  <section class="section">
-    <div class="container">
-      <h2 class="section-title">Contact Us</h2>
-      <p class="section-subtitle">We'd love to hear from you</p>
+  <main class="contact-main">
+    <div class="container contact-container">
+      <header class="contact-intro">
+        <span class="contact-eyebrow"><span aria-hidden="true">✦</span> We’re here for you</span>
+        <h1>Let's Talk, <span>StudyBuddy!</span></h1>
+        <p>We're always happy to hear from you!</p>
+      </header>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start;">
-        <div>
-          <h3 style="color: var(--nav-dark-blue); font-size: 1.5rem; margin-bottom: 16px;">Get in Touch</h3>
-          <p style="color: var(--nav-text); line-height: 1.7; margin-bottom: 24px;">
-            Have a question about our products, delivery, or an order? Reach out to us and we'll
-            respond as soon as possible.
-          </p>
-          <div style="margin-bottom: 20px;">
-            <p style="font-weight: 700; color: var(--nav-dark-blue); margin-bottom: 4px;">Email</p>
-            <p style="color: var(--nav-text); margin-bottom: 16px;">studybuddysupplies@email.com</p>
-          </div>
-          <div style="margin-bottom: 20px;">
-            <p style="font-weight: 700; color: var(--nav-dark-blue); margin-bottom: 4px;">Phone</p>
-            <p style="color: var(--nav-text); margin-bottom: 16px;">+63 912 345 6789</p>
-          </div>
-          <div style="margin-bottom: 20px;">
-            <p style="font-weight: 700; color: var(--nav-dark-blue); margin-bottom: 4px;">Location</p>
-            <p style="color: var(--nav-text); margin-bottom: 16px;">Manila, Philippines</p>
-          </div>
+      <section class="administrators-section" aria-labelledby="administrators-title">
+        <div class="contact-section-heading">
+          <span class="section-doodle" aria-hidden="true">♡</span>
+          <h2 id="administrators-title">Meet the Administrators</h2>
         </div>
-        <div style="background: var(--nav-light-bg); padding: 24px; border-radius: 16px; border: 1px solid #E2E8F0;">
-          <form style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="administrator-grid">
+          <article class="administrator-card">
+            <span class="administrator-icon" aria-hidden="true">🌸</span>
+            <div>
+              <h3>Aiden May Jesura</h3>
+              <p><span class="admin-label">✦ Administrator</span></p>
+            </div>
+          </article>
+          <article class="administrator-card">
+            <span class="administrator-icon" aria-hidden="true">🌷</span>
+            <div>
+              <h3>James Jose V. Estoque</h3>
+              <p><span class="admin-label">✦ Administrator</span></p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <div class="contact-content-grid">
+        <section class="contact-info-card" aria-labelledby="contact-info-title">
+          <div class="contact-section-heading">
+            <span class="section-doodle" aria-hidden="true">✿</span>
+            <h2 id="contact-info-title">Contact Information</h2>
+          </div>
+          <div class="contact-detail-list">
+            <a class="contact-detail" href="tel:09307126438">
+              <span class="detail-icon" aria-hidden="true">☎</span>
+              <span class="detail-copy">
+                <span class="detail-label">Phone Number</span>
+                <span class="detail-value">09307126438</span>
+              </span>
+              <span class="detail-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="contact-detail" href="mailto:studdybuddysupplies@gmail.com">
+              <span class="detail-icon" aria-hidden="true">✉</span>
+              <span class="detail-copy">
+                <span class="detail-label">Email Address</span>
+                <span class="detail-value">studdybuddysupplies@gmail.com</span>
+              </span>
+              <span class="detail-arrow" aria-hidden="true">↗</span>
+            </a>
+            <div class="contact-detail">
+              <span class="detail-icon" aria-hidden="true">⌖</span>
+              <span class="detail-copy">
+                <span class="detail-label">Address</span>
+                <span class="detail-value">Catalunan Grande, Davao City, Talomo District</span>
+              </span>
+            </div>
+            <div class="business-hours-card">
+              <span class="detail-icon" aria-hidden="true">◷</span>
+              <span class="detail-copy">
+                <span class="detail-label">Operating Hours</span>
+                <span class="hours-schedule">
+                  <span>Monday – Saturday</span>
+                  <strong>8:00 AM – 9:00 PM</strong>
+                </span>
+              </span>
+            </div>
+          </div>
+          <div class="contact-actions">
+            <a class="contact-action contact-action-call" href="tel:09307126438">
+              <span aria-hidden="true">☎</span> Call Us
+            </a>
+            <a class="contact-action contact-action-email" href="mailto:studdybuddysupplies@gmail.com">
+              <span aria-hidden="true">✉</span> Send Email
+            </a>
+          </div>
+        </section>
+
+        <section class="message-card" aria-labelledby="message-title">
+          <div class="contact-section-heading">
+            <span class="section-doodle" aria-hidden="true">✎</span>
+            <h2 id="message-title">Send us a Message</h2>
+          </div>
+          <p class="message-intro">We’d love to hear from you. Leave us a note!</p>
+          <form class="contact-form">
             <div class="form-group">
-              <label style="display: block; margin-bottom: 6px; font-weight: 600; color: var(--nav-dark-blue);">Name</label>
-              <input type="text" placeholder="Your name" style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 10px; font-family: var(--font-main); font-size: 1rem;">
+              <label for="contact-name">Name</label>
+              <input id="contact-name" name="name" type="text" placeholder="Your name">
             </div>
             <div class="form-group">
-              <label style="display: block; margin-bottom: 6px; font-weight: 600; color: var(--nav-dark-blue);">Email</label>
-              <input type="email" placeholder="you@example.com" style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 10px; font-family: var(--font-main); font-size: 1rem;">
+              <label for="contact-email">Email</label>
+              <input id="contact-email" name="email" type="email" placeholder="you@example.com">
             </div>
             <div class="form-group">
-              <label style="display: block; margin-bottom: 6px; font-weight: 600; color: var(--nav-dark-blue);">Message</label>
-              <textarea rows="4" placeholder="How can we help you?" style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 10px; font-family: var(--font-main); font-size: 1rem; resize: vertical;"></textarea>
+              <label for="contact-message">Message</label>
+              <textarea id="contact-message" name="message" rows="4" placeholder="How can we help you?"></textarea>
             </div>
-            <button type="submit" class="btn btn-primary" style="width: auto; padding: 12px 28px;">Send Message</button>
+            <button type="submit" class="btn btn-primary">Send Message <span aria-hidden="true">♡</span></button>
           </form>
-        </div>
+        </section>
       </div>
+
+      <a href="index.html" class="contact-home-link"><span aria-hidden="true">⌂</span> Back to Home</a>
     </div>
-  </section>
+  </main>
 
   <div id="site-footer"></div>
 
@@ -65,9 +130,6 @@
   <script src="js/orders.js"></script>
   <script src="js/main.js"></script>
   <script>
-    if (!isLoggedIn()) {
-      location.href = 'login.html';
-    }
     renderHeader();
     renderFooter();
     initMobileMenu();

@@ -210,6 +210,55 @@
   border: 1px solid #fcc4cc;
 }
 
+.login-toast.success {
+  background: #fff0f5;
+  color: #8f285b;
+  border: 1px solid #f0bdd3;
+}
+
+.account-prompt {
+  margin-top: 14px;
+  color: var(--dark-purple);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.account-prompt a {
+  color: #d65b91;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-prompt a:hover {
+  color: #a8396b;
+}
+
+.required-mark {
+  color: #c94f6b;
+}
+
+.signup-page .login-wrap {
+  align-items: flex-start;
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+
+.signup-card .form-group {
+  margin-bottom: 12px;
+}
+
+.signup-card input[aria-invalid="true"] {
+  border-color: #c94f6b;
+}
+
+.signup-card .demo-security-note {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
 .back-home-btn {
   display: inline-block;
   margin-bottom: 18px;

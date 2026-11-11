@@ -6,16 +6,48 @@
   <title>Shop | StudyBuddy Supplies</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="site-header"></div>
 
-  <section class="section">
-    <div class="container">
-      <h2 class="section-title">All Products</h2>
-      <p class="section-subtitle">Browse our school supplies collection</p>
+  <section class="section shop-page-section">
+    <div class="container shop-page-container">
+      <div class="shop-banner">
+        <div class="shop-page-toolbar">
+          <a href="index.html" class="customer-back-home"><span aria-hidden="true">←</span> Back to Home</a>
+          <div class="shop-customer-account" id="shop-customer-account">
+            <button class="shop-account-button" id="shop-account-button" type="button" aria-expanded="false" aria-controls="shop-account-menu">
+              <span class="shop-account-avatar" id="shop-account-avatar" aria-hidden="true">♡</span>
+              <span class="shop-account-copy"><small>Welcome back</small><strong id="shop-customer-name"></strong></span>
+              <span class="shop-account-chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="shop-account-menu" id="shop-account-menu" hidden>
+              <span class="shop-menu-account-name" id="shop-menu-account-name"></span>
+              <span class="shop-menu-account-type">Customer account</span>
+              <a href="#" onclick="handleLogout(event)"><span aria-hidden="true">↪</span> Logout</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="shop-banner-decor shop-banner-decor-left" aria-hidden="true">
+          <span class="shop-banner-sparkle">✦</span>
+          <img src="images/products/notebook.jpg" alt="">
+          <span class="shop-banner-pencil">✎</span>
+        </div>
+        <div class="shop-banner-decor shop-banner-decor-right" aria-hidden="true">
+          <span class="shop-banner-heart">♡</span>
+          <img src="images/products/colored-pencils.jpg" alt="">
+          <span class="shop-banner-star">✧</span>
+        </div>
+
+        <header class="shop-page-heading">
+          <span class="shop-page-eyebrow"><span aria-hidden="true">✦</span> YOUR HAPPY PLACE FOR SCHOOL SUPPLIES</span>
+          <h1 class="section-title">Shop Our School Supplies</h1>
+          <p class="section-subtitle">Study smarter, shop happier! ♡</p>
+        </header>
+      </div>
 
       <div class="category-filters" id="category-filters"></div>
 
@@ -71,51 +103,68 @@
         const qtyId = `qty-${p.id}`;
         const priceId = `price-${p.id}`;
         const stockId = `stock-${p.id}`;
+        const detailHref = `product-details.html?id=${encodeURIComponent(p.id)}`;
+        if (!shopSelection[p.id]) {
+          shopSelection[p.id] = {
+            color: hasColors ? variants.colors[0] : null,
+            size: defaultSize ? defaultSize.label : null
+          };
+        }
 
         return `
           <article class="product-card">
-            <img src="${resolveImagePath(p.image)}" alt="${p.name}" class="product-image"
-              onerror="this.onerror=null;this.src='https://placehold.co/400x400/fde2e8/5b4b6a?text=${encodeURIComponent(p.name)}'">
-            <div class="product-name">${p.name}</div>
-            <div class="product-price" id="${priceId}">${formatPrice(defaultPrice)}</div>
-            <div class="product-stock" id="${stockId}">In stock: ${p.stock}</div>
-
-            ${hasColors ? `
-              <div class="options-group">
-                <label class="options-label">Color</label>
-                <div class="color-swatches" id="${colorId}">
-                  ${variants.colors.map(c => `
-                    <button type="button" class="color-swatch${variants.colors.indexOf(c) === 0 ? ' selected' : ''}"
-                      style="background-color:${colorToHex(c)}" onclick="selectColor('${p.id}', '${c}')" aria-label="${c}"></button>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
-
-            ${hasSizes ? `
-              <div class="options-group">
-                <label class="options-label">Size / Package</label>
-                <div class="size-buttons" id="${sizeId}">
-                  ${variants.sizes.map((s, i) => `
-                    <button type="button" class="size-btn${i === 0 ? ' selected' : ''}"
-                      onclick="selectSize('${p.id}', ${i})">${s.label} ${formatPrice(s.price)}</button>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
-
-            <div class="options-group">
-              <label class="options-label">Quantity</label>
-              <div class="qty-selector">
-                <button type="button" onclick="changeShopQty('${p.id}', -1)">&#8722;</button>
-                <input type="number" id="${qtyId}" value="1" min="1" max="${p.stock}">
-                <button type="button" onclick="changeShopQty('${p.id}', 1)">&#43;</button>
-              </div>
+            <div class="product-image-wrap">
+              <a class="product-image-link" href="${detailHref}" aria-label="View ${p.name} details">
+                <img src="${resolveImagePath(p.image)}" alt="${p.name}" class="product-image"
+                  onerror="this.onerror=null;this.src='https://placehold.co/400x400/fce4ee/493542?text=${encodeURIComponent(p.name)}'">
+              </a>
+              <span class="product-favorite" aria-hidden="true">♡</span>
             </div>
+            <a class="product-name" href="${detailHref}">${p.name}</a>
+            <div class="product-price" id="${priceId}">${formatPrice(defaultPrice)}</div>
+
+            <details class="product-options">
+              <summary>Customize <span aria-hidden="true">⌄</span></summary>
+              <div class="product-options-panel">
+                <div class="product-stock" id="${stockId}">In stock: ${p.stock}</div>
+                ${hasColors ? `
+                  <div class="options-group">
+                    <label class="options-label">Color</label>
+                    <div class="color-swatches" id="${colorId}">
+                      ${variants.colors.map((c, i) => `
+                        <button type="button" class="color-swatch${i === 0 ? ' selected' : ''}"
+                          style="background-color:${colorToHex(c)}" onclick="selectColor('${p.id}', '${c}')" aria-label="${c}"></button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+
+                ${hasSizes ? `
+                  <div class="options-group">
+                    <label class="options-label">Size / Package</label>
+                    <div class="size-buttons" id="${sizeId}">
+                      ${variants.sizes.map((s, i) => `
+                        <button type="button" class="size-btn${i === 0 ? ' selected' : ''}"
+                          onclick="selectSize('${p.id}', ${i})">${s.label} ${formatPrice(s.price)}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+
+                <div class="options-group">
+                  <label class="options-label" for="${qtyId}">Quantity</label>
+                  <div class="qty-selector">
+                    <button type="button" onclick="changeShopQty('${p.id}', -1)" aria-label="Decrease quantity">&#8722;</button>
+                    <input type="number" id="${qtyId}" value="1" min="1" max="${p.stock}">
+                    <button type="button" onclick="changeShopQty('${p.id}', 1)" aria-label="Increase quantity">&#43;</button>
+                  </div>
+                </div>
+                <button class="btn order-now" onclick="orderNowFromShop('${p.id}')">Order Now</button>
+              </div>
+            </details>
 
             <div class="shop-actions">
-              <button class="btn add-to-cart" onclick="addToCartFromShop('${p.id}')">Add to Cart</button>
-              <button class="btn order-now" onclick="orderNowFromShop('${p.id}')">Order Now</button>
+              <button class="btn add-to-cart" onclick="addToCartFromShop('${p.id}')"><span aria-hidden="true">🛒</span> Add to Cart</button>
             </div>
             <div class="shop-toast shop-toast-${p.id}" style="display:none;"></div>
           </article>
@@ -243,8 +292,25 @@
       setTimeout(() => { toast.style.display = 'none'; }, 2500);
     }
 
+    const categoryLabels = {
+      all: 'All Items',
+      writing: 'Writing Materials',
+      paper: 'Notebooks & Paper',
+      art: 'Art Supplies',
+      tools: 'School Essentials',
+      bags: 'Accessories'
+    };
+    const categoryIcons = {
+      all: '✿',
+      writing: '✎',
+      paper: '▤',
+      art: '✿',
+      tools: '⌁',
+      bags: '♡'
+    };
+
     categoryFilters.innerHTML = CATEGORIES.map(c => `
-      <button class="filter-btn ${c.id === activeCat ? 'active' : ''}" onclick="location.href='shop.html?cat=${c.id}'">${c.name}</button>
+      <button class="filter-btn ${c.id === activeCat ? 'active' : ''}" onclick="location.href='shop.html?cat=${c.id}'"><span aria-hidden="true">${categoryIcons[c.id] || '✦'}</span>${categoryLabels[c.id] || c.name}</button>
     `).join('');
 
     renderProducts(activeCat);

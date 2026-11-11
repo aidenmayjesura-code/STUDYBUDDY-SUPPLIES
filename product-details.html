@@ -6,7 +6,7 @@
   <title>Product Details | StudyBuddy Supplies</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -85,13 +85,11 @@
 
     if (!product) {
       document.body.innerHTML = '<div class="container" style="text-align:center;padding:60px 20px;"><h2>Product not found.</h2><a href="shop.html" class="btn btn-primary">Back to Shop</a></div>';
-      return;
-    }
-
-    // State
-    let selectedColor = null;
-    let selectedSize = null;
-    let currentPrice = product.price;
+    } else {
+      // State
+      let selectedColor = null;
+      let selectedSize = null;
+      let currentPrice = product.price;
 
     const detailImage = document.getElementById('detail-image');
     const detailName = document.getElementById('detail-name');
@@ -229,10 +227,11 @@
       }
     });
 
-    function showToast(message, type = 'success') {
-      detailToast.textContent = message;
-      detailToast.className = 'detail-toast show ' + type;
-      setTimeout(() => { detailToast.classList.remove('show'); }, 3000);
+      function showToast(message, type = 'success') {
+        detailToast.textContent = message;
+        detailToast.className = 'detail-toast show ' + type;
+        setTimeout(() => { detailToast.classList.remove('show'); }, 3000);
+      }
     }
   </script>
 </body>

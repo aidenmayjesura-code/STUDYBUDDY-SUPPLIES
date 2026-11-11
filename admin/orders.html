@@ -51,7 +51,7 @@
 
     renderAdminSidebar();
 
-    const STATUS_ORDER = ['Pending', 'Confirmed', 'Preparing', 'Ready for Pickup', 'Completed', 'Cancelled'];
+    const STATUS_ORDER = ['Pending', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled'];
 
     function renderOrders() {
       const orders = getOrders();
@@ -62,6 +62,9 @@
       }
       tbody.innerHTML = orders.map(o => {
         const itemsSummary = o.items.map(i => `${i.name} x${i.qty}`).join(', ');
+        const statusOptions = STATUS_ORDER.includes(o.status)
+          ? STATUS_ORDER
+          : [...STATUS_ORDER, o.status];
         return `
           <tr>
             <td><strong>#${o.number}</strong><br><small style="color:var(--muted);">${formatOrderDate(o.date)}</small></td>
@@ -73,7 +76,7 @@
             <td><span class="status-badge status-${o.status.replace(/\s+/g,'-')}">${o.status}</span></td>
             <td>
               <select class="status-select" id="status-${o.number}" onchange="changeStatus('${o.number}', this.value)">
-                ${STATUS_ORDER.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
+                ${statusOptions.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
               <br>
               <button class="btn-action btn-view" style="margin-top:6px;padding:6px 10px;" onclick="viewOrder('${o.number}')">View Details</button>
