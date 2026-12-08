@@ -36,6 +36,7 @@
         <div class="admin-form" style="margin-top:24px;">
           <h3>Important Notes</h3>
           <ul style="color:var(--text);margin-top:8px;line-height:1.8;">
+            <li>For GitHub Pages, export the catalog from Manage Products, replace <code>js/products-public.js</code>, then commit and push the update. GitHub Pages cannot publish localStorage changes automatically.</li>
             <li>localStorage only works in a single browser — it does not sync across devices or users.</li>
             <li>There is no secure admin login; this is a frontend demonstration only.</li>
             <li>Real multi-user ordering and shared inventory require a backend and database.</li>
@@ -47,6 +48,7 @@
   </div>
 
   <script src="../js/auth.js"></script>
+  <script src="../js/products-public.js"></script>
   <script src="../js/products.js"></script>
   <script src="../js/orders.js"></script>
   <script src="../js/admin.js"></script>

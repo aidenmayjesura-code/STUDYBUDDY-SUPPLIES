@@ -1,0 +1,1 @@
+window.STUDYBUDDY_PUBLISHED_CATALOG = null;

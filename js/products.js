@@ -3,6 +3,7 @@
 // and admin dashboard share the same data (single-browser demo only).
 
 const PRODUCTS_STORAGE_KEY = 'studyBuddy_products';
+const PUBLISHED_CATALOG_VERSION_KEY = 'studyBuddy_published_catalog_version';
 const LOW_STOCK_THRESHOLD = 10;
 
 const DEFAULT_PRODUCTS = [
@@ -211,8 +212,37 @@ const CATEGORIES = [
 
 let products = loadProducts();
 
+function getPublishedCatalog() {
+  const catalog = window.STUDYBUDDY_PUBLISHED_CATALOG;
+  const remoteHost = location.hostname !== 'localhost' &&
+    location.hostname !== '127.0.0.1' &&
+    (location.protocol === 'https:' || /(^|\.)github\.io$/i.test(location.hostname));
+
+  if (
+    !remoteHost ||
+    !catalog ||
+    !Array.isArray(catalog.products) ||
+    typeof catalog.version !== 'string'
+  ) {
+    return null;
+  }
+  return catalog;
+}
+
 function loadProducts() {
+  const publishedCatalog = getPublishedCatalog();
   const stored = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+
+  if (
+    publishedCatalog &&
+    localStorage.getItem(PUBLISHED_CATALOG_VERSION_KEY) !== publishedCatalog.version
+  ) {
+    const publishedProducts = publishedCatalog.products.map(product => ({ ...product }));
+    localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(publishedProducts));
+    localStorage.setItem(PUBLISHED_CATALOG_VERSION_KEY, publishedCatalog.version);
+    return publishedProducts;
+  }
+
   if (stored) {
     try {
       const parsed = JSON.parse(stored);
@@ -221,12 +251,32 @@ function loadProducts() {
       // fall back to defaults
     }
   }
+  if (publishedCatalog) {
+    return publishedCatalog.products.map(product => ({ ...product }));
+  }
   return DEFAULT_PRODUCTS.map(p => ({ ...p }));
 }
 
 function saveProducts() {
   localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
   window.dispatchEvent(new Event('productsUpdated'));
+}
+
+function downloadPublishedCatalog() {
+  const catalog = {
+    version: `${new Date().toISOString()}-${Math.random().toString(36).slice(2, 8)}`,
+    products: getProducts()
+  };
+  const contents = `window.STUDYBUDDY_PUBLISHED_CATALOG = ${JSON.stringify(catalog, null, 2)};\n`;
+  const file = new Blob([contents], { type: 'application/javascript' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'products-public.js';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function getProducts() {
