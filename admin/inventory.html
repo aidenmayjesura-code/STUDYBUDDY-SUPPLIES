@@ -76,7 +76,7 @@
           <tr>
             <td>
               <img src="${resolveImagePath(p.image)}" alt="${p.name}" style="width:36px;height:36px;border-radius:6px;object-fit:cover;background:#f3e8ff;"
-                onerror="this.onerror=null;this.src='https://placehold.co/36x36/fde2e8/5b4b6a?text=Img'">
+                onerror="showProductImageFallback(this)">
             </td>
             <td><strong>${p.name}</strong></td>
             <td>${(CATEGORIES.find(c => c.id === p.category) || {name:p.category}).name}</td>

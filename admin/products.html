@@ -56,9 +56,14 @@
               <input type="number" id="p-stock" min="0" required>
             </div>
             <div class="form-group">
-              <label>Image Path</label>
+              <label for="p-image">Image Path</label>
               <input type="text" id="p-image" placeholder="images/notebook.jpg">
-              <div class="field-hint">Relative path, e.g. images/notebook.jpg. Place files in the images/ folder.</div>
+              <div class="field-hint">Use a relative path such as images/products/notebook.jpg, or upload an image below.</div>
+            </div>
+            <div class="form-group">
+              <label for="p-image-file">Upload Image</label>
+              <input type="file" id="p-image-file" accept="image/jpeg,image/png,image/webp">
+              <div class="field-hint">JPG, PNG, or WEBP up to 2 MB. Uploaded images are saved with this browser's product data.</div>
             </div>
             <div class="image-preview" id="image-preview"></div>
             <div class="actions" style="margin-top:18px;">
@@ -91,7 +96,43 @@
     const pPrice = document.getElementById('p-price');
     const pStock = document.getElementById('p-stock');
     const pImage = document.getElementById('p-image');
+    const pImageFile = document.getElementById('p-image-file');
     const imagePreview = document.getElementById('image-preview');
+    let existingImage = '';
+
+    function readImageFile(file) {
+      return new Promise((resolve, reject) => {
+        if (file.size > 2 * 1024 * 1024) {
+          reject(new Error('Image must be no larger than 2 MB.'));
+          return;
+        }
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+          reject(new Error('Choose a JPG, PNG, or WEBP image.'));
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') resolve(reader.result);
+          else reject(new Error('Could not read the selected image.'));
+        };
+        reader.onerror = () => reject(new Error('Could not read the selected image.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function previewImage(src) {
+      imagePreview.innerHTML = '';
+      if (!src) return;
+      const img = document.createElement('img');
+      img.alt = 'Product image preview';
+      img.style.cssText = 'width:90px;height:90px;border-radius:10px;border:1px solid var(--border);background:#f3e8ff;object-fit:cover;';
+      img.onerror = function() {
+        showProductImageFallback(this);
+      };
+      img.src = resolveImagePath(src);
+      imagePreview.appendChild(img);
+    }
 
     // populate category select
     pCategory.innerHTML = CATEGORIES.filter(c => c.id !== 'all').map(c => `<option value="${c.id}">${c.name}</option>`).join('');
@@ -106,7 +147,7 @@
           <tr>
             <td>
               <img src="${resolveImagePath(p.image)}" alt="${p.name}" style="width:40px;height:40px;border-radius:6px;object-fit:cover;background:#f3e8ff;"
-                onerror="this.onerror=null;this.src='https://placehold.co/40x40/fde2e8/5b4b6a?text=Img'">
+                onerror="showProductImageFallback(this)">
             </td>
             <td><strong>${p.name}</strong></td>
             <td>${(CATEGORIES.find(c => c.id === p.category) || {name:p.category}).name}</td>
@@ -132,27 +173,30 @@
         formTitle.textContent = 'Add New Product';
         editId.value = '';
         formEl.reset();
+        existingImage = '';
         imagePreview.innerHTML = '';
       }
       return false;
     };
 
     pImage.addEventListener('input', function() {
-      const src = this.value || '';
-      if (!src) {
+      existingImage = '';
+      pImageFile.value = '';
+      previewImage(this.value);
+    });
+
+    pImageFile.addEventListener('change', async function() {
+      const file = this.files[0];
+      if (!file) return;
+      existingImage = '';
+      pImage.value = '';
+      try {
+        previewImage(await readImageFile(file));
+      } catch (error) {
+        this.value = '';
         imagePreview.innerHTML = '';
-        return;
+        toast(error.message, 'error');
       }
-      const img = document.createElement('img');
-      img.alt = 'preview';
-      img.style.cssText = 'width:90px;height:90px;border-radius:10px;border:1px solid var(--border);background:#f3e8ff;object-fit:cover;';
-      img.onerror = function() {
-        this.style.display = 'none';
-        imagePreview.innerHTML = '<div class="placeholder" style="width:90px;height:90px;border-radius:10px;background:#e9dff0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.8rem;">No preview</div>';
-      };
-      img.src = src;
-      imagePreview.innerHTML = '';
-      imagePreview.appendChild(img);
     });
 
     window.editProduct = function(id) {
@@ -163,10 +207,12 @@
       pCategory.value = p.category;
       pPrice.value = p.price;
       pStock.value = p.stock;
-      pImage.value = p.image;
+      existingImage = p.image || '';
+      pImage.value = existingImage.startsWith('data:image/') ? '' : existingImage;
+      pImageFile.value = '';
       formTitle.textContent = 'Edit Product';
       formBox.style.display = 'block';
-      imagePreview.innerHTML = `<img src="${resolveImagePath(p.image)}" alt="preview" onerror="this.onerror=null;this.style.display='none';">`;
+      previewImage(existingImage);
     };
 
     window.deleteProductUI = function(id) {
@@ -182,17 +228,21 @@
       }
     };
 
-    formEl.addEventListener('submit', function(e) {
+    formEl.addEventListener('submit', async function(e) {
       e.preventDefault();
-      const product = {
-        id: editId.value || undefined,
-        name: pName.value,
-        category: pCategory.value,
-        price: pPrice.value,
-        stock: pStock.value,
-        image: pImage.value || 'images/placeholder.jpg'
-      };
       try {
+        const selectedFile = pImageFile.files[0];
+        const image = selectedFile
+          ? await readImageFile(selectedFile)
+          : pImage.value.trim() || existingImage || 'images/placeholder.svg';
+        const product = {
+          id: editId.value || undefined,
+          name: pName.value,
+          category: pCategory.value,
+          price: pPrice.value,
+          stock: pStock.value,
+          image
+        };
         if (editId.value) {
           updateProduct(editId.value, product);
           toast('Product updated.', 'success');

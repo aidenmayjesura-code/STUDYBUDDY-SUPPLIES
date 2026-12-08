@@ -116,7 +116,7 @@
             <div class="product-image-wrap">
               <a class="product-image-link" href="${detailHref}" aria-label="View ${p.name} details">
                 <img src="${resolveImagePath(p.image)}" alt="${p.name}" class="product-image"
-                  onerror="this.onerror=null;this.src='https://placehold.co/400x400/fce4ee/493542?text=${encodeURIComponent(p.name)}'">
+                  onerror="showProductImageFallback(this)">
               </a>
               <span class="product-favorite" aria-hidden="true">♡</span>
             </div>

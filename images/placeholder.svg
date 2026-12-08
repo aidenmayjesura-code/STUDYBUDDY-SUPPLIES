@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <rect width="400" height="400" rx="36" fill="#fff0f5"/>
+  <circle cx="200" cy="175" r="82" fill="#f8c3d1"/>
+  <path d="M145 218l40-48 28 31 21-24 34 41z" fill="#fff8fb"/>
+  <circle cx="174" cy="155" r="10" fill="#fff8fb"/>
+  <path d="M200 292c-35-24-58-43-58-67 0-19 24-29 40-12l18 18 18-18c16-17 40-7 40 12 0 24-23 43-58 67z" fill="#ee91aa"/>
+  <text x="200" y="350" text-anchor="middle" fill="#8b6677" font-family="Arial,sans-serif" font-size="20">StudyBuddy Supplies</text>
+</svg>
