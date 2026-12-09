@@ -26,6 +26,7 @@
             <div class="shop-account-menu" id="shop-account-menu" hidden>
               <span class="shop-menu-account-name" id="shop-menu-account-name"></span>
               <span class="shop-menu-account-type">Customer account</span>
+              <span class="shop-menu-account-type" id="shop-menu-account-phone"></span>
               <a href="#" onclick="handleLogout(event)"><span aria-hidden="true">↪</span> Logout</a>
             </div>
           </div>
@@ -65,10 +66,9 @@
   <script src="js/orders.js"></script>
   <script src="js/main.js"></script>
   <script>
-    // Redirect to login if not logged in
-    if (!isLoggedIn()) {
-      location.href = 'login.html';
-    }
+    authReady.then(() => {
+      if (!isLoggedIn()) location.href = 'login.html';
+    });
 
     renderHeader();
     renderFooter();

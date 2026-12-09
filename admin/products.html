@@ -85,10 +85,11 @@
   <script src="../js/products.js"></script>
   <script src="../js/admin.js"></script>
   <script>
-    // Admin login guard
-    if (!isLoggedIn() || !isAdmin()) {
-      location.href = '../login.html';
-    }
+    authReady.then(() => {
+      if (!isLoggedIn() || !isAdmin()) {
+        location.href = '../login.html';
+      }
+    });
 
     renderAdminSidebar();
 

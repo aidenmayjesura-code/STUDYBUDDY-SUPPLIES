@@ -1,0 +1,20 @@
+.env
+.env.*
+!.env.example
+
+# Block local database exports while keeping project schema and migrations.
+*.sql
+!database.sql
+!customer_database.sql
+!customer_phone_number_migration.sql
+*.sql.gz
+*.dump
+*.bak
+database-backups/
+database-dumps/
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.log

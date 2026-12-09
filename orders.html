@@ -37,10 +37,13 @@
   <script src="js/orders.js"></script>
   <script src="js/main.js"></script>
   <script>
-    // Redirect to login if not logged in
-    if (!isLoggedIn()) {
-      location.href = 'login.html';
-    }
+    authReady.then(() => {
+      if (!isLoggedIn()) {
+        location.href = 'login.html';
+        return;
+      }
+      renderOrders();
+    });
 
     renderHeader();
     renderFooter();
@@ -173,7 +176,6 @@
       }).join('');
     }
 
-    renderOrders();
     window.addEventListener('ordersUpdated', renderOrders);
     window.addEventListener('storage', event => {
       if (event.key === 'studyBuddy_orders') renderOrders();

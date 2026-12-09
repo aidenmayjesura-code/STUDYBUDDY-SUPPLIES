@@ -1,30 +1,31 @@
-// StudyBuddy Supplies - Authentication (frontend demo only)
-// Session is stored in localStorage. This is NOT secure authentication;
-// it is suitable for a single-browser demonstration only.
+// StudyBuddy Supplies - Customer authentication uses the XAMPP PHP API.
 
-const SESSION_STORAGE_KEY = 'studyBuddy_session';
-const CUSTOMER_STORAGE_KEY = 'studyBuddy_customers';
+const CUSTOMER_AUTH_ENDPOINT = new URL('../customer_auth.php', document.currentScript.src).href;
+let currentCustomer = null;
+let currentAdmin = null;
+let authInitializationError = null;
 
 function getSession() {
-  try {
-    const stored = localStorage.getItem(SESSION_STORAGE_KEY);
-    if (!stored) return null;
-    const session = JSON.parse(stored);
-    if (session && session.loggedIn && session.user) return session;
-  } catch (e) {
-    // ignore parse errors
-  }
-  return null;
+  const user = currentAdmin || currentCustomer;
+  return user ? { loggedIn: true, user } : null;
 }
 
 function setSession(user) {
-  const session = { loggedIn: true, user, loginTime: new Date().toISOString() };
-  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-  return session;
+  if (user && user.role === 'customer') {
+    currentCustomer = user;
+    currentAdmin = null;
+  } else if (user && user.role === 'admin') {
+    currentAdmin = user;
+    currentCustomer = null;
+  } else {
+    return null;
+  }
+  return { loggedIn: true, user };
 }
 
 function clearSession() {
-  localStorage.removeItem(SESSION_STORAGE_KEY);
+  currentCustomer = null;
+  currentAdmin = null;
 }
 
 function isLoggedIn() {
@@ -38,123 +39,124 @@ function getCurrentUser() {
 
 function isAdmin() {
   const user = getCurrentUser();
-  return user && user.role === 'admin';
+  return Boolean(user && user.role === 'admin');
 }
 
 function isCustomer() {
   const user = getCurrentUser();
-  return user && user.role === 'customer';
+  return Boolean(user && user.role === 'customer');
 }
 
-function getRegisteredCustomers() {
-  let stored;
-  try {
-    stored = localStorage.getItem(CUSTOMER_STORAGE_KEY);
-  } catch (error) {
-    return { ok: false, message: 'Your browser could not access saved accounts. Please check your browser storage settings.' };
-  }
-
-  if (!stored) return { ok: true, customers: [] };
-
-  try {
-    const customers = JSON.parse(stored);
-    if (!Array.isArray(customers) || !customers.every(customer =>
-      customer &&
-      typeof customer === 'object' &&
-      typeof customer.name === 'string' &&
-      typeof customer.username === 'string' &&
-      typeof customer.email === 'string' &&
-      typeof customer.password === 'string' &&
-      customer.role === 'customer'
-    )) {
-      return { ok: false, message: 'Saved account data is invalid. Please clear the demo account data and try again.' };
-    }
-    return { ok: true, customers };
-  } catch (error) {
-    return { ok: false, message: 'Saved account data could not be read. Please clear the demo account data and try again.' };
-  }
+function getAuthInitializationError() {
+  return authInitializationError;
 }
 
-function signup(fullName, username, email, password) {
+async function requestCustomerAuth(action, method, data) {
+  const options = {
+    method,
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' }
+  };
+  if (data) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(data);
+  }
+
+  const response = await fetch(CUSTOMER_AUTH_ENDPOINT + '?action=' + encodeURIComponent(action), options);
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    return { ok: false, message: 'The authentication server returned an invalid response.' };
+  }
+
+  if (!response.ok || !result || result.ok !== true) {
+    return {
+      ok: false,
+      message: result && result.message
+        ? result.message
+        : 'The authentication server could not complete your request.'
+    };
+  }
+  return result;
+}
+
+async function restoreCustomerSession() {
+  const result = await requestCustomerAuth('session', 'GET');
+  if (!result.ok) {
+    throw new Error(result.message);
+  }
+  currentCustomer = result.user && result.user.role === 'customer' ? result.user : null;
+  currentAdmin = result.user && result.user.role === 'admin' ? result.user : null;
+}
+
+const authReady = restoreCustomerSession().catch(error => {
+  authInitializationError = error;
+});
+
+async function signup(fullName, username, phone, email, password) {
   const name = String(fullName || '').trim();
   const accountUsername = String(username || '').trim();
+  const accountPhone = String(phone || '').trim();
   const accountEmail = String(email || '').trim().toLowerCase();
   const accountPassword = String(password || '');
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const normalizedPhone = accountPhone.replace(/[\s()-]/g, '');
 
-  if (!name || !accountUsername || !accountEmail || !accountPassword) {
+  if (!name || !accountUsername || !accountPhone || !accountEmail || !accountPassword) {
     return { ok: false, message: 'Please complete all fields.' };
+  }
+  if (!/^(?:09\d{9}|\+639\d{9})$/.test(normalizedPhone)) {
+    return { ok: false, message: 'Enter a valid Philippine number, such as 09XXXXXXXXX or +639XXXXXXXXX.' };
   }
   if (!emailPattern.test(accountEmail)) {
     return { ok: false, message: 'Please enter a valid email address.' };
   }
-  if (accountPassword.length < 8) {
-    return { ok: false, message: 'Your password must be at least 8 characters.' };
+  if (accountPassword.length < 8 || accountPassword.length > 72) {
+    return { ok: false, message: 'Your password must be between 8 and 72 characters.' };
   }
-
-  const result = getRegisteredCustomers();
-  if (!result.ok) return result;
-
-  const normalizedUsername = accountUsername.toLowerCase();
-  const alreadyRegistered = result.customers.some(customer =>
-    String(customer.username || '').toLowerCase() === normalizedUsername ||
-    String(customer.email || '').toLowerCase() === accountEmail
-  );
-  if (alreadyRegistered) {
-    return { ok: false, message: 'That username or email is already registered. Please log in or use different details.' };
-  }
-
-  const customer = {
-    name,
-    username: accountUsername,
-    email: accountEmail,
-    password: accountPassword,
-    role: 'customer'
-  };
 
   try {
-    localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify([...result.customers, customer]));
+    return await requestCustomerAuth('register', 'POST', {
+      fullName: name,
+      username: accountUsername,
+      phone: accountPhone,
+      email: accountEmail,
+      password: accountPassword
+    });
   } catch (error) {
-    return { ok: false, message: 'Your account could not be saved in this browser. Check available storage and try again.' };
+    return { ok: false, message: 'Could not connect to account storage. Please try again.' };
   }
-
-  return {
-    ok: true,
-    user: { name: customer.name, username: customer.username, email: customer.email, role: 'customer' }
-  };
 }
 
-function login(username, password, role = 'customer') {
-  const user = String(username).trim();
-  const pass = role === 'admin' ? String(password).trim() : String(password);
-  if (!user || !pass) {
-    return { ok: false, message: 'Username and password are required.' };
+async function login(email, password) {
+  const identifier = String(email || '').trim();
+  const pass = String(password || '');
+  if (!identifier || !pass) {
+    return { ok: false, message: 'Email and password are required.' };
   }
 
-  if (role === 'admin') {
-    return { ok: true, user: { name: user, role: 'admin' } };
+  try {
+    const result = await requestCustomerAuth('login', 'POST', {
+      email: identifier.toLowerCase(),
+      password: pass
+    });
+    return result;
+  } catch (error) {
+    return { ok: false, message: 'Could not connect to account storage. Please try again.' };
   }
-
-  const result = getRegisteredCustomers();
-  if (!result.ok) return result;
-
-  const identifier = user.toLowerCase();
-  const customer = result.customers.find(account =>
-    (String(account.username || '').toLowerCase() === identifier ||
-      String(account.email || '').toLowerCase() === identifier) &&
-    account.password === pass &&
-    account.role === 'customer'
-  );
-  if (!customer) {
-    return { ok: false, message: 'We could not find a customer account with those details.' };
-  }
-
-  return {
-    ok: true,
-    user: { name: customer.name, username: customer.username, email: customer.email, role: 'customer' }
-  };
 }
 
-function logout() {
+async function logout() {
+  const user = getCurrentUser();
+  if (!user) {
+    clearSession();
+    return;
+  }
+
+  const result = await requestCustomerAuth('logout', 'POST', {});
+  if (!result.ok) {
+    throw new Error(result.message);
+  }
   clearSession();
 }

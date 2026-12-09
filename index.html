@@ -175,11 +175,13 @@
   <script src="js/orders.js"></script>
   <script src="js/main.js"></script>
   <script>
-    const dashboardUser = getCurrentUser();
-    if (dashboardUser && dashboardUser.role === 'customer') {
-      document.body.classList.add('customer-dashboard-page');
-      document.title = 'My Dashboard | StudyBuddy Supplies';
-    }
+    authReady.then(() => {
+      const dashboardUser = getCurrentUser();
+      if (dashboardUser && dashboardUser.role === 'customer') {
+        document.body.classList.add('customer-dashboard-page');
+        document.title = 'My Dashboard | StudyBuddy Supplies';
+      }
+    });
 
     renderHeader();
     renderFooter();

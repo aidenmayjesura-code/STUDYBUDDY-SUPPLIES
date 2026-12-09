@@ -38,7 +38,7 @@
           <ul style="color:var(--text);margin-top:8px;line-height:1.8;">
             <li>For GitHub Pages, export the catalog from Manage Products, replace <code>js/products-public.js</code>, then commit and push the update. GitHub Pages cannot publish localStorage changes automatically.</li>
             <li>localStorage only works in a single browser — it does not sync across devices or users.</li>
-            <li>There is no secure admin login; this is a frontend demonstration only.</li>
+            <li>Admin access is verified on the server and requires the configured admin account.</li>
             <li>Real multi-user ordering and shared inventory require a backend and database.</li>
             <li>Do not store real customer data here; it is saved locally in the browser.</li>
           </ul>
@@ -53,10 +53,11 @@
   <script src="../js/orders.js"></script>
   <script src="../js/admin.js"></script>
   <script>
-    // Admin login guard
-    if (!isLoggedIn() || !isAdmin()) {
-      location.href = '../login.html';
-    }
+    authReady.then(() => {
+      if (!isLoggedIn() || !isAdmin()) {
+        location.href = '../login.html';
+      }
+    });
 
     renderAdminSidebar();
 

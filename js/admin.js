@@ -35,11 +35,15 @@ function renderAdminSidebar() {
   `;
   const logoutBtn = document.getElementById('admin-logout');
   if (logoutBtn) {
-    logoutBtn.addEventListener('click', (e) => {
+    logoutBtn.addEventListener('click', async (e) => {
       e.preventDefault();
       if (confirm('Log out of the admin panel?')) {
-        logout();
-        location.href = '../login.html';
+        try {
+          await logout();
+          location.href = '../login.html';
+        } catch (error) {
+          showAdminToast(error.message || 'Unable to log out. Please try again.', 'error');
+        }
       }
     });
   }

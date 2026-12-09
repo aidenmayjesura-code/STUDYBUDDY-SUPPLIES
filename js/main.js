@@ -34,7 +34,8 @@ function getNavLinks() {
   return NAV_LINKS_CUSTOMER;
 }
 
-function renderHeader() {
+async function renderHeader() {
+  await authReady;
   const header = document.getElementById('site-header');
   if (!header) return;
   const activePage = location.pathname.split('/').pop() || 'index.html';
@@ -62,9 +63,15 @@ function renderHeader() {
           const customerName = String(user.name || 'StudyBuddy').trim();
           const accountName = content.querySelector('#shop-customer-name');
           const menuAccountName = content.querySelector('#shop-menu-account-name');
+          const menuAccountPhone = content.querySelector('#shop-menu-account-phone');
           const accountAvatar = content.querySelector('#shop-account-avatar');
           if (accountName) accountName.textContent = customerName;
           if (menuAccountName) menuAccountName.textContent = customerName;
+          if (menuAccountPhone) {
+            menuAccountPhone.textContent = user.phone
+              ? 'Phone: ' + String(user.phone)
+              : 'Phone number not provided';
+          }
           if (accountAvatar) accountAvatar.textContent = customerName.charAt(0).toUpperCase() || '♡';
           initShopAccountMenu(content);
         }
@@ -119,6 +126,7 @@ function renderHeader() {
           <div class="dashboard-account-menu" id="dashboard-account-menu" hidden>
             <span class="dashboard-menu-account-name" id="dashboard-menu-account-name"></span>
             <span class="dashboard-menu-account-type">Customer account</span>
+            <span class="dashboard-menu-account-type" id="dashboard-menu-account-phone"></span>
             <a href="#" onclick="handleLogout(event)"><span aria-hidden="true">↪</span> Logout</a>
           </div>
         </div>
@@ -128,8 +136,12 @@ function renderHeader() {
     const customerName = String(user.name || 'StudyBuddy').trim();
     header.querySelector('#dashboard-customer-name').textContent = customerName;
     header.querySelector('#dashboard-menu-account-name').textContent = customerName;
+    header.querySelector('#dashboard-menu-account-phone').textContent = user.phone
+      ? 'Phone: ' + String(user.phone)
+      : 'Phone number not provided';
     header.querySelector('#dashboard-avatar').textContent = customerName.charAt(0).toUpperCase() || '♡';
     initCustomerAccountMenu(header);
+    updateCartBadge();
 
     return;
   }
@@ -188,6 +200,8 @@ function renderHeader() {
       <span class="floating-cart-badge" id="floating-cart-badge">0</span>
     </button>
   `;
+  initMobileMenu();
+  updateCartBadge();
 }
 
 function initCustomerAccountMenu(header) {
@@ -245,7 +259,8 @@ function initShopAccountMenu(content) {
   });
 }
 
-function renderFooter() {
+async function renderFooter() {
+  await authReady;
   const footer = document.getElementById('site-footer');
   if (!footer) return;
   const footerMessage = document.body.classList.contains('customer-shop-page')
@@ -297,10 +312,14 @@ function initMobileMenu() {
   });
 }
 
-function handleLogout(e) {
+async function handleLogout(e) {
   e.preventDefault();
   if (confirm('Log out?')) {
-    logout();
-    location.href = 'login.html';
+    try {
+      await logout();
+      location.href = 'login.html';
+    } catch (error) {
+      alert(error.message || 'We could not log you out. Please try again.');
+    }
   }
 }

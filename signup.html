@@ -34,6 +34,12 @@
           </div>
 
           <div class="form-group">
+            <label for="signup-phone">Phone Number <span class="required-mark">*</span></label>
+            <input type="tel" id="signup-phone" name="phone" placeholder="Enter your phone number" autocomplete="tel" inputmode="tel" maxlength="32" required>
+            <small class="error-msg" id="signup-phone-error">Enter a valid Philippine number, such as 09XXXXXXXXX or +639XXXXXXXXX.</small>
+          </div>
+
+          <div class="form-group">
             <label for="signup-username">Username <span class="required-mark">*</span></label>
             <input type="text" id="signup-username" name="username" placeholder="Choose a username" autocomplete="username" required>
             <small class="error-msg" id="signup-username-error">Please choose a username.</small>
@@ -48,7 +54,7 @@
           <div class="form-group">
             <label for="signup-password">Password <span class="required-mark">*</span></label>
             <input type="password" id="signup-password" name="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required>
-            <small class="error-msg" id="signup-password-error">Password must be at least 8 characters.</small>
+            <small class="error-msg" id="signup-password-error">Password must be between 8 and 72 characters.</small>
           </div>
 
           <div class="form-group">
@@ -64,7 +70,7 @@
 
         <div class="login-footer">
           <p class="account-prompt">Already have an account? <a href="login.html">Log in</a></p>
-          <p class="demo-security-note">Demo only: passwords and accounts are stored in this browser. This is not secure authentication.</p>
+          <p class="demo-security-note">Your customer account is stored in the StudyBuddy Supplies MySQL database.</p>
         </div>
       </main>
     </div>
@@ -74,6 +80,7 @@
   <script>
     const form = document.getElementById('signup-form');
     const fullnameInput = document.getElementById('signup-fullname');
+    const phoneInput = document.getElementById('signup-phone');
     const usernameInput = document.getElementById('signup-username');
     const emailInput = document.getElementById('signup-email');
     const passwordInput = document.getElementById('signup-password');
@@ -81,10 +88,11 @@
     const signupBtn = document.getElementById('signup-btn');
     const signupToast = document.getElementById('signup-toast');
 
-    if (typeof isLoggedIn === 'function' && isLoggedIn()) {
+    authReady.then(() => {
+      if (!isLoggedIn()) return;
       const currentUser = getCurrentUser();
       location.href = currentUser && currentUser.role === 'admin' ? 'admin/dashboard.html' : 'index.html';
-    }
+    });
 
     function showToast(message, type) {
       signupToast.textContent = message;
@@ -101,23 +109,26 @@
       let valid = true;
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       const nameValid = Boolean(fullnameInput.value.trim());
+      const phoneValue = phoneInput.value.trim().replace(/[\s()-]/g, '');
+      const phoneValid = /^(?:09\d{9}|\+639\d{9})$/.test(phoneValue);
       const usernameValid = Boolean(usernameInput.value.trim());
       const emailValid = emailPattern.test(emailInput.value.trim());
-      const passwordValid = passwordInput.value.length >= 8;
+      const passwordValid = passwordInput.value.length >= 8 && passwordInput.value.length <= 72;
       const confirmValid = Boolean(confirmPasswordInput.value) &&
         confirmPasswordInput.value === passwordInput.value;
 
       showError('fullname-error', fullnameInput, !nameValid);
+      showError('signup-phone-error', phoneInput, !phoneValid);
       showError('signup-username-error', usernameInput, !usernameValid);
       showError('signup-email-error', emailInput, !emailValid);
       showError('signup-password-error', passwordInput, !passwordValid);
       showError('signup-confirm-error', confirmPasswordInput, !confirmValid);
 
-      valid = nameValid && usernameValid && emailValid && passwordValid && confirmValid;
+      valid = nameValid && phoneValid && usernameValid && emailValid && passwordValid && confirmValid;
       return valid;
     }
 
-    form.addEventListener('submit', function(event) {
+    form.addEventListener('submit', async function(event) {
       event.preventDefault();
       signupToast.className = 'login-toast';
       if (!validate()) return;
@@ -125,9 +136,10 @@
       signupBtn.textContent = 'Creating account...';
       signupBtn.disabled = true;
 
-      const result = signup(
+      const result = await signup(
         fullnameInput.value,
         usernameInput.value,
+        phoneInput.value,
         emailInput.value,
         passwordInput.value
       );
