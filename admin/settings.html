@@ -21,12 +21,12 @@
         <div class="admin-form">
           <h3>About</h3>
           <p>StudyBuddy Supplies — School Supplies Ordering System (Admin Panel)</p>
-          <p>Products, inventory, and customer orders are stored in the shared StudyBuddy Supplies Supabase project.</p>
+          <p>Products, customer accounts, cart contents, and orders are stored in this browser only.</p>
         </div>
 
         <div class="admin-form" style="margin-top:24px;">
           <h3>Data Management</h3>
-          <p>Manage local shopping data in this browser without deleting shared customer or catalog records.</p>
+          <p>Manage this browser's shopping data. Clearing data here does not affect other devices.</p>
           <div class="actions" style="margin-top:12px;">
             <button class="btn btn-outline" onclick="resetData()">Reset Shopping Cart</button>
             <button class="btn btn-delete" onclick="clearAllData()">Clear Local Checkout Data</button>
@@ -36,18 +36,17 @@
         <div class="admin-form" style="margin-top:24px;">
           <h3>Important Notes</h3>
           <ul style="color:var(--text);margin-top:8px;line-height:1.8;">
-            <li>Configure the Supabase project URL and publishable anon key in <code>js/supabase-config.js</code>. For an existing project, run <code>supabase/product-columns-migration.sql</code> only; do not rerun the full schema unless its current RLS policies have been reviewed. Set the Auth Site URL to <code>https://aidenmayjesura-code.github.io/STUDYBUDDY-SUPPLIES/</code> and allow <code>https://aidenmayjesura-code.github.io/STUDYBUDDY-SUPPLIES/login.html</code> as a redirect URL.</li>
-            <li>Create the authorized admin user in Supabase Auth. Run the final admin-role update statement in the schema after the user exists, then sign in again to refresh the role claim.</li>
-            <li>Accounts from the previous database are not automatically imported into Supabase; migrate any existing customers before switching them to the online login.</li>
-            <li>Supabase Row Level Security protects shared products, profiles, orders, and product images.</li>
-            <li>Never put a Supabase service-role or secret key in this website.</li>
+            <li>This is a browser-only demo. Products, accounts, cart contents, and orders do not sync across browsers or devices.</li>
+            <li>Customer account data and passwords are stored in this browser and should not be used for sensitive or production accounts.</li>
+            <li>The Admin Login checkbox is only a demo selector; it does not provide secure access control.</li>
+            <li>Export a product backup before clearing this browser's site data.</li>
           </ul>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="../js/auth.js"></script>
+  <script src="../js/auth.js?v=20261211-auth-fix-1"></script>
   <script src="../js/products-public.js"></script>
   <script src="../js/products.js"></script>
   <script src="../js/orders.js"></script>
@@ -62,13 +61,13 @@
     renderAdminSidebar();
 
     window.resetData = function() {
-      if (!confirm("Clear this browser's shopping cart? Shared products and orders will not be changed.")) return;
+      if (!confirm("Clear this browser's shopping cart? Products, accounts, and orders will not be changed.")) return;
       localStorage.removeItem('studyBuddy_cart');
       location.reload();
     };
 
     window.clearAllData = function() {
-      if (!confirm("Clear this browser's shopping cart and last-order receipt? Shared products and orders will not be changed.")) return;
+      if (!confirm("Clear this browser's shopping cart and last-order receipt? Products, accounts, and orders will not be changed.")) return;
       localStorage.removeItem('studyBuddy_cart');
       localStorage.removeItem('studyBuddy_lastOrder');
       location.reload();

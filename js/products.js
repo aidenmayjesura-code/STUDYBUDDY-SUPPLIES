@@ -1,5 +1,6 @@
-// StudyBuddy Supplies - shared Supabase product catalog.
+// StudyBuddy Supplies - browser-local product catalog.
 
+const PRODUCTS_STORAGE_KEY = 'studyBuddy_products';
 const LOW_STOCK_THRESHOLD = 10;
 
 const CATEGORIES = [
@@ -11,27 +12,57 @@ const CATEGORIES = [
   { id: 'bags', name: 'Bags' }
 ];
 
+const DEFAULT_PRODUCTS = [
+  { id: 'notebook', name: 'Notebook', price: 35, stock: 50, category: 'paper', image: 'images/products/notebook.jpg', description: 'A cute lined notebook perfect for taking down class notes and doodles.', variants: { colors: ['Pink', 'Blue', 'Purple', 'Green', 'Yellow'], sizes: [{ label: 'Small (80 pages)', price: 35 }, { label: 'Large (120 pages)', price: 50 }] } },
+  { id: 'ballpen', name: 'Ballpen', price: 12, stock: 100, category: 'writing', image: 'images/products/ballpen.jpg', description: 'Smooth-writing ballpen for everyday school use.', variants: { colors: null, sizes: [{ label: 'Single', price: 12 }, { label: 'Pack of 5', price: 50 }] } },
+  { id: 'pencil', name: 'Pencil', price: 10, stock: 120, category: 'writing', image: 'images/products/pencil.jpg', description: 'Classic wooden pencil with eraser, ideal for sketching and writing.', variants: { colors: null, sizes: [{ label: 'Single', price: 10 }, { label: 'Pack of 12', price: 100 }] } },
+  { id: 'eraser', name: 'Eraser', price: 8, stock: 80, category: 'writing', image: 'images/products/eraser.jpg', description: 'Soft eraser that cleanly removes pencil marks without smudging.', variants: { colors: null, sizes: [{ label: 'Single', price: 8 }, { label: 'Pack of 5', price: 35 }] } },
+  { id: 'ruler', name: 'Ruler', price: 15, stock: 60, category: 'tools', image: 'images/products/ruler.jpg', description: 'Clear plastic ruler for drawing straight lines and measuring.', variants: { colors: null, sizes: [{ label: 'Single', price: 15 }, { label: 'Pack of 3', price: 40 }] } },
+  { id: 'crayons', name: 'Crayons', price: 45, stock: 40, category: 'art', image: 'images/products/crayons.jpg', description: 'Vibrant wax crayons for coloring and art projects.', variants: { colors: null, sizes: [{ label: 'Box of 24', price: 45 }, { label: 'Pack of 2 boxes', price: 85 }] } },
+  { id: 'colored-pencils', name: 'Colored Pencils', price: 60, stock: 40, category: 'art', image: 'images/products/colored-pencils.jpg', description: 'Richly pigmented colored pencils for drawing and shading.', variants: { colors: null, sizes: [{ label: 'Box of 12', price: 60 }, { label: 'Pack of 2 boxes', price: 110 }] } },
+  { id: 'school-bag', name: 'School Bag', price: 350, stock: 20, category: 'bags', image: 'images/products/school-bag.jpg', description: 'Spacious and cute school bag to carry all your supplies.', variants: { colors: ['Pink', 'Purple', 'Mint Green', 'Black'], sizes: [{ label: 'Small', price: 350 }, { label: 'Large', price: 450 }] } },
+  { id: 'pencil-case', name: 'Pencil Case', price: 80, stock: 30, category: 'bags', image: 'images/products/pencil-case.jpg', description: 'Compact pencil case to keep pens and pencils organized.', variants: { colors: null, sizes: [{ label: 'Single', price: 80 }, { label: 'Pack of 2', price: 150 }] } },
+  { id: 'bond-paper', name: 'Bond Paper Pack', price: 120, stock: 25, category: 'paper', image: 'images/products/bond-paper.jpg', description: 'Premium bond paper pack for printing and school assignments.', variants: { colors: null, sizes: [{ label: 'A4, 500 sheets', price: 120 }, { label: 'Long, 500 sheets', price: 150 }] } },
+  { id: 'scissors', name: 'Scissors', price: 25, stock: 35, category: 'tools', image: 'images/products/scissors.jpg', description: 'Safety scissors with a cute design for arts and crafts.', variants: { colors: null, sizes: [{ label: 'Single', price: 25 }, { label: 'Pack of 2', price: 45 }] } },
+  { id: 'glue', name: 'Glue', price: 20, stock: 45, category: 'art', image: 'images/products/glue.jpg', description: 'Washable school glue for paper crafts and projects.', variants: { colors: null, sizes: [{ label: 'Single', price: 20 }, { label: 'Pack of 3', price: 50 }] } }
+];
+
 let products = [];
 
-function mapProduct(row) {
-  return {
-    ...row,
-    price: Number(row.price),
-    stock: Number(row.stock),
-    variants: row.variants || { colors: null, sizes: null }
-  };
-}
-
-async function loadProducts() {
-  const client = await supabaseReady;
-  const { data, error } = await client.from('products').select('*').order('name');
-  if (error) throw error;
-  products = data.map(mapProduct);
+function loadProducts() {
+  const stored = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+  if (stored === null) {
+    products = DEFAULT_PRODUCTS.map(product => ({ ...product }));
+  } else {
+    let parsed;
+    try {
+      parsed = JSON.parse(stored);
+    } catch (error) {
+      throw new Error('Saved product data could not be read and was not changed.');
+    }
+    if (!Array.isArray(parsed) || !parsed.every(product =>
+      product && typeof product.id === 'string' && typeof product.name === 'string'
+    )) {
+      throw new Error('Saved product data is invalid and was not changed.');
+    }
+    products = parsed.map(product => ({
+      ...product,
+      price: Number(product.price),
+      stock: Number(product.stock),
+      variants: product.variants || { colors: null, sizes: null }
+    }));
+  }
   window.dispatchEvent(new Event('productsUpdated'));
   return products;
 }
 
-const productsReady = loadProducts();
+function saveProducts(nextProducts) {
+  localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(nextProducts));
+  products = nextProducts;
+  window.dispatchEvent(new Event('productsUpdated'));
+}
+
+const productsReady = Promise.resolve().then(loadProducts);
 
 function getProducts() {
   return products;
@@ -94,86 +125,103 @@ function validateProduct({ name, price, stock, category }) {
   };
 }
 
-async function uploadProductImage(file) {
-  if (!file || file.size > 2 * 1024 * 1024) {
-    throw new Error('Image must be no larger than 2 MB.');
-  }
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    throw new Error('Choose a JPG, PNG, or WEBP image.');
-  }
-  const client = await supabaseReady;
-  const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
-  const objectName = `${crypto.randomUUID()}.${extension}`;
-  const { error } = await client.storage.from('product-images').upload(objectName, file, {
-    cacheControl: '3600',
-    upsert: false,
-    contentType: file.type
-  });
-  if (error) throw error;
-  return client.storage.from('product-images').getPublicUrl(objectName).data.publicUrl;
-}
-
-async function addProduct(product) {
-  if (!isAdmin()) throw new Error('Only the authorized administrator can manage products.');
+function addProduct(product) {
+  if (!isAdmin()) throw new Error('Only an administrator can manage products.');
   const cleaned = validateProduct(product);
+  const id = product.id || slugify(cleaned.name);
+  if (getProduct(id)) throw new Error('A product with this name already exists.');
   const newProduct = {
-    id: product.id || slugify(cleaned.name),
+    id,
     ...cleaned,
     image: product.image || 'images/placeholder.svg',
     description: product.description || '',
     variants: product.variants || { colors: null, sizes: null }
   };
-  const client = await supabaseReady;
-  const { data, error } = await client.from('products').insert(newProduct).select().single();
-  if (error) throw error;
-  products.push(mapProduct(data));
-  window.dispatchEvent(new Event('productsUpdated'));
-  return mapProduct(data);
+  saveProducts([...products, newProduct]);
+  return newProduct;
 }
 
-async function updateProduct(id, changes) {
-  if (!isAdmin()) throw new Error('Only the authorized administrator can manage products.');
+function updateProduct(id, changes) {
+  if (!isAdmin()) throw new Error('Only an administrator can manage products.');
   const existing = getProduct(id);
   if (!existing) throw new Error('Product not found.');
-  const cleaned = validateProduct({ ...existing, ...changes });
-  const updates = {
-    ...cleaned,
-    image: changes.image === undefined ? existing.image : changes.image,
-    description: changes.description === undefined ? existing.description : changes.description,
-    variants: changes.variants === undefined ? existing.variants : changes.variants
-  };
-  const client = await supabaseReady;
-  const { data, error } = await client.from('products').update(updates).eq('id', id).select().single();
-  if (error) throw error;
-  const updated = mapProduct(data);
-  products = products.map(product => product.id === id ? updated : product);
-  window.dispatchEvent(new Event('productsUpdated'));
-  return updated;
+  const updated = { ...existing, ...changes };
+  const cleaned = validateProduct(updated);
+  const nextProduct = { ...updated, ...cleaned };
+  saveProducts(products.map(product => product.id === id ? nextProduct : product));
+  return nextProduct;
 }
 
-async function deleteProduct(id) {
-  if (!isAdmin()) throw new Error('Only the authorized administrator can manage products.');
+function deleteProduct(id) {
+  if (!isAdmin()) throw new Error('Only an administrator can manage products.');
   const existing = getProduct(id);
   if (!existing) throw new Error('Product not found.');
-  const client = await supabaseReady;
-  const { error } = await client.from('products').delete().eq('id', id);
-  if (error) throw error;
-  products = products.filter(product => product.id !== id);
-  window.dispatchEvent(new Event('productsUpdated'));
+  saveProducts(products.filter(product => product.id !== id));
   return existing;
 }
 
-function downloadPublishedCatalog() {
-  const catalog = {
-    version: new Date().toISOString(),
-    products: getProducts()
-  };
-  const contents = `window.STUDYBUDDY_PUBLISHED_CATALOG = ${JSON.stringify(catalog, null, 2)};\n`;
-  const file = new Blob([contents], { type: 'application/javascript' });
+function adjustStockBulk(changes) {
+  const adjustments = new Map();
+  for (const change of changes) {
+    const delta = Number(change.delta);
+    if (!Number.isInteger(delta)) throw new Error('Stock changes must be whole numbers.');
+    adjustments.set(change.id, (adjustments.get(change.id) || 0) + delta);
+  }
+
+  const nextProducts = products.map(product => {
+    const delta = adjustments.get(product.id) || 0;
+    const stock = product.stock + delta;
+    if (stock < 0) throw new Error(`Not enough stock for ${product.name}.`);
+    return delta ? { ...product, stock } : product;
+  });
+
+  for (const id of adjustments.keys()) {
+    if (!getProduct(id)) throw new Error('Product not found.');
+  }
+  saveProducts(nextProducts);
+}
+
+function reduceStock(productId, qty) {
+  const amount = Math.floor(Number(qty));
+  const product = getProduct(productId);
+  if (!product || !Number.isFinite(amount) || amount < 0 || product.stock < amount) return false;
+  adjustStockBulk([{ id: productId, delta: -amount }]);
+  return true;
+}
+
+function restoreStock(productId, qty) {
+  const amount = Math.floor(Number(qty));
+  if (!getProduct(productId) || !Number.isFinite(amount) || amount < 0) return false;
+  adjustStockBulk([{ id: productId, delta: amount }]);
+  return true;
+}
+
+function uploadProductImage(file) {
+  if (!file || file.size > 2 * 1024 * 1024) {
+    return Promise.reject(new Error('Image must be no larger than 2 MB.'));
+  }
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    return Promise.reject(new Error('Choose a JPG, PNG, or WEBP image.'));
+  }
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Could not read the selected image.'));
+    };
+    reader.onerror = () => reject(new Error('Could not read the selected image.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function downloadProductBackup() {
+  const contents = JSON.stringify(getProducts(), null, 2);
+  const file = new Blob([contents], { type: 'application/json' });
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'products-public.js';
+  link.download = 'studybuddy-products.json';
   document.body.appendChild(link);
   link.click();
   link.remove();

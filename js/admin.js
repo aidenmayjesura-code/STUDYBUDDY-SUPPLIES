@@ -29,7 +29,7 @@ function renderAdminSidebar() {
         </ul>
       </nav>
       <div class="admin-footer-note">
-        <p>Shared catalog and orders sync through Supabase.</p>
+        <p>Catalog and orders are stored in this browser.</p>
       </div>
     </aside>
   `;

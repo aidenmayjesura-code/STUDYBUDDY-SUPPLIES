@@ -1,49 +1,81 @@
-// StudyBuddy Supplies - shared order history and tracking through Supabase.
+// StudyBuddy Supplies - browser-local orders and tracking.
 
+const ORDER_STORAGE_KEY = 'studyBuddy_orders';
 const ORDER_STATUSES = ['Pending', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled', 'Ready for Pickup', 'Completed'];
 const ORDER_TRACKING_STATUSES = ['Pending', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered'];
 let orderCache = [];
 
-function mapOrder(row) {
-  return { ...row, date: row.date || row.created_at, total: Number(row.total) };
+function mapOrder(order) {
+  return {
+    ...order,
+    date: order.date || order.created_at,
+    total: Number(order.total),
+    stockReduced: order.stockReduced === undefined
+      ? order.stock_reduced !== false
+      : order.stockReduced
+  };
 }
 
-async function loadOrders() {
-  await authReady;
-  const user = getCurrentUser();
-  if (!user) {
+function loadOrders() {
+  const stored = localStorage.getItem(ORDER_STORAGE_KEY);
+  if (stored === null) {
     orderCache = [];
-    return orderCache;
+  } else {
+    let parsed;
+    try {
+      parsed = JSON.parse(stored);
+    } catch (error) {
+      throw new Error('Saved order data could not be read and was not changed.');
+    }
+    if (!Array.isArray(parsed)) {
+      throw new Error('Saved order data is invalid and was not changed.');
+    }
+    orderCache = parsed.map(mapOrder);
   }
-
-  const client = await supabaseReady;
-  let query = client.from('orders').select('*').order('date', { ascending: false });
-  if (!isAdmin()) query = query.eq('user_id', user.id);
-  const { data, error } = await query;
-  if (error) throw error;
-  orderCache = data.map(mapOrder);
   window.dispatchEvent(new Event('ordersUpdated'));
   return orderCache;
 }
 
-const ordersReady = loadOrders();
-const dataReady = Promise.all([
-  authReady,
-  typeof productsReady === 'undefined' ? Promise.resolve() : productsReady,
-  ordersReady
-]);
+function saveOrders(nextOrders) {
+  localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(nextOrders));
+  orderCache = nextOrders;
+  window.dispatchEvent(new Event('ordersUpdated'));
+}
+
+const ordersReady = Promise.resolve().then(loadOrders);
+const dataReady = Promise.all([authReady, productsReady, ordersReady]);
 
 function getOrders() {
   return orderCache.slice();
 }
 
 function generateOrderNumber() {
-  const date = new Date();
-  const year = String(date.getFullYear()).slice(-2);
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const random = String(Math.floor(Math.random() * 9000 + 1000));
-  return 'SB' + year + month + day + random;
+  let number;
+  do {
+    const date = new Date();
+    const year = String(date.getFullYear()).slice(-2);
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const random = String(Math.floor(Math.random() * 9000 + 1000));
+    number = 'SB' + year + month + day + random;
+  } while (orderCache.some(order => order.number === number));
+  return number;
+}
+
+function commitOrderChanges(nextOrders, stockChanges) {
+  if (stockChanges.length) adjustStockBulk(stockChanges);
+  try {
+    saveOrders(nextOrders);
+  } catch (error) {
+    if (stockChanges.length) {
+      try {
+        adjustStockBulk(stockChanges.map(change => ({ id: change.id, delta: -change.delta })));
+      } catch (rollbackError) {
+        throw new Error(`${error.message} Stock rollback also failed: ${rollbackError.message}`);
+      }
+    }
+    throw error;
+  }
 }
 
 async function placeOrder(customerInfo, items) {
@@ -51,28 +83,53 @@ async function placeOrder(customerInfo, items) {
   if (!user || user.role !== 'customer') {
     throw new Error('Please sign in with a customer account to place an order.');
   }
-  const client = await supabaseReady;
-  const requestedItems = items.map(item => ({
-    id: item.product.id,
-    name: item.product.name,
-    image: item.product.image || '',
-    color: item.color,
-    size: item.size,
-    qty: item.qty
-  }));
-  const { data, error } = await client.rpc('place_order', {
-    p_number: generateOrderNumber(),
-    p_customer: customerInfo,
-    p_items: requestedItems
-  });
-  if (error) throw error;
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new Error('Your cart is empty.');
+  }
 
-  const savedOrder = Array.isArray(data) ? data[0] : data;
-  if (!savedOrder) throw new Error('Supabase did not return the saved order.');
-  const order = mapOrder(savedOrder);
-  orderCache.unshift(order);
-  await loadProducts();
-  window.dispatchEvent(new Event('ordersUpdated'));
+  const stockTotals = new Map();
+  const savedItems = items.map(item => {
+    const product = getProduct(item.product && item.product.id);
+    const quantity = Math.floor(Number(item.qty));
+    if (!product) throw new Error(`Product "${item.product && item.product.name || 'Unknown'}" not found.`);
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      throw new Error(`Enter a valid quantity for ${product.name}.`);
+    }
+    stockTotals.set(product.id, (stockTotals.get(product.id) || 0) + quantity);
+
+    const unitPrice = Number(item.unitPrice);
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+      throw new Error(`The price for ${product.name} is invalid.`);
+    }
+    return {
+      id: product.id,
+      name: product.name,
+      image: product.image || '',
+      color: item.color || null,
+      size: item.size || null,
+      unitPrice,
+      qty: quantity,
+      price: unitPrice,
+      subtotal: unitPrice * quantity
+    };
+  });
+
+  const stockChanges = Array.from(stockTotals, ([id, quantity]) => ({ id, delta: -quantity }));
+  const order = {
+    number: generateOrderNumber(),
+    date: new Date().toISOString(),
+    status: 'Pending',
+    stockReduced: true,
+    customer: customerInfo,
+    customerAccount: {
+      username: user.username || '',
+      email: user.email || ''
+    },
+    user_id: user.id || user.email || user.username,
+    items: savedItems,
+    total: savedItems.reduce((sum, item) => sum + item.subtotal, 0)
+  };
+  commitOrderChanges([order, ...orderCache], stockChanges);
   return order;
 }
 
@@ -83,34 +140,51 @@ function getOrder(number) {
 function getOrdersForCurrentCustomer() {
   const user = getCurrentUser();
   if (!user || user.role !== 'customer') return [];
-  return orderCache.filter(order => order.user_id === user.id);
+
+  const username = String(user.username || '').trim().toLowerCase();
+  const email = String(user.email || '').trim().toLowerCase();
+  return orderCache.filter(order => {
+    if (user.id && order.user_id === user.id) return true;
+    const account = order.customerAccount || {};
+    return (email && String(account.email || '').trim().toLowerCase() === email) ||
+      (username && String(account.username || '').trim().toLowerCase() === username);
+  });
 }
 
-async function updateOrderStatus(orderNumber, newStatus) {
-  if (!isAdmin()) throw new Error('Only the authorized administrator can update order status.');
+function updateOrderStatus(orderNumber, newStatus) {
+  if (!isAdmin()) throw new Error('Only an administrator can update order status.');
   if (!ORDER_STATUSES.includes(newStatus)) throw new Error('Invalid order status.');
-  const client = await supabaseReady;
-  const { data, error } = await client.from('orders')
-    .update({ status: newStatus })
-    .eq('number', orderNumber)
-    .select()
-    .single();
-  if (error) throw error;
-  const updated = mapOrder(data);
-  orderCache = orderCache.map(order => order.number === orderNumber ? updated : order);
-  await loadProducts();
-  window.dispatchEvent(new Event('ordersUpdated'));
+  const order = getOrder(orderNumber);
+  if (!order) throw new Error('Order not found.');
+  if (order.status === newStatus) return true;
+
+  const stockChanges = [];
+  if (newStatus === 'Cancelled' && order.stockReduced) {
+    for (const item of order.items) stockChanges.push({ id: item.id, delta: item.qty });
+  } else if (order.status === 'Cancelled' && newStatus !== 'Cancelled' && !order.stockReduced) {
+    for (const item of order.items) stockChanges.push({ id: item.id, delta: -item.qty });
+  }
+
+  const updatedOrder = {
+    ...order,
+    status: newStatus,
+    stockReduced: newStatus === 'Cancelled' ? false : true
+  };
+  commitOrderChanges(
+    orderCache.map(saved => saved.number === orderNumber ? updatedOrder : saved),
+    stockChanges
+  );
   return true;
 }
 
-async function deleteOrder(orderNumber) {
-  if (!isAdmin()) throw new Error('Only the authorized administrator can delete orders.');
-  const client = await supabaseReady;
-  const { error } = await client.from('orders').delete().eq('number', orderNumber);
-  if (error) throw error;
-  orderCache = orderCache.filter(order => order.number !== orderNumber);
-  await loadProducts();
-  window.dispatchEvent(new Event('ordersUpdated'));
+function deleteOrder(orderNumber) {
+  if (!isAdmin()) throw new Error('Only an administrator can delete orders.');
+  const order = getOrder(orderNumber);
+  if (!order) throw new Error('Order not found.');
+  const stockChanges = order.stockReduced && order.status !== 'Cancelled'
+    ? order.items.map(item => ({ id: item.id, delta: item.qty }))
+    : [];
+  commitOrderChanges(orderCache.filter(saved => saved.number !== orderNumber), stockChanges);
 }
 
 function getOrderTrackingIndex(status) {

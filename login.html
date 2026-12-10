@@ -27,15 +27,21 @@
 
       <form id="login-form" novalidate>
         <div class="form-group">
-          <label for="login-username">Email Address <span style="color:#c94f6b;">*</span></label>
-          <input type="email" id="login-username" name="email" placeholder="Enter your email address" autocomplete="email" required>
-          <small class="error-msg" id="username-error">Please enter your email address.</small>
+          <label for="login-username">Username or Email <span style="color:#c94f6b;">*</span></label>
+          <input type="text" id="login-username" name="username" placeholder="Enter your username or email" autocomplete="username" required>
+          <small class="error-msg" id="username-error">Please enter your username or email.</small>
         </div>
 
         <div class="form-group">
           <label for="login-password">Password <span style="color:#c94f6b;">*</span></label>
           <input type="password" id="login-password" name="password" placeholder="Enter your password" required>
           <small class="error-msg" id="password-error">Please enter your password.</small>
+        </div>
+
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500;color:var(--text-dark);">
+            <input type="checkbox" id="login-as-admin"> Admin Login
+          </label>
         </div>
 
         <button type="submit" class="btn btn-primary" id="login-btn" style="width:100%; margin-top:10px;">Login</button>
@@ -45,17 +51,20 @@
       <div id="login-toast" class="login-toast"></div>
 
       <div class="login-footer">
-        <p>Accounts are securely managed by StudyBuddy Supplies authentication.</p>
+        <p>Customer accounts are stored in this browser. Admin access is for local demos only.</p>
     </div>
   </div>
 </div>
   </div>
 
-  <script src="js/auth.js"></script>
+  <script src="js/auth.js?v=20261211-auth-fix-1"></script>
   <script>
     const form = document.getElementById('login-form');
-    const emailInput = document.getElementById('login-username');
+    const usernameInput = document.getElementById('login-username');
     const passwordInput = document.getElementById('login-password');
+    const adminCheckbox = document.getElementById('login-as-admin');
+    const loginTitle = document.getElementById('login-title');
+    const loginSubtitle = document.getElementById('login-subtitle');
     const loginBtn = document.getElementById('login-btn');
     const loginToast = document.getElementById('login-toast');
 
@@ -65,14 +74,19 @@
 
     // Already logged in? Redirect accordingly.
     authReady.then(() => {
-      if (getAuthInitializationError()) {
-        showToast(getAuthInitializationError().message, 'error');
-        return;
-      }
       if (!isLoggedIn()) return;
       const user = getCurrentUser();
       location.href = user && user.role === 'admin' ? 'admin/dashboard.html' : 'index.html';
     });
+
+    function toggleLoginMode() {
+      loginTitle.textContent = adminCheckbox.checked ? 'Admin Login' : 'Login';
+      loginSubtitle.textContent = adminCheckbox.checked
+        ? 'Administrator access to the dashboard.'
+        : 'Welcome back to StudyBuddy Supplies.';
+    }
+
+    adminCheckbox.addEventListener('change', toggleLoginMode);
 
     function showToast(message, type = 'error') {
       loginToast.textContent = message;
@@ -81,7 +95,7 @@
     }
 
     function showRegistrationSuccess() {
-      showToast('Your account was created successfully. Please log in.', 'success');
+      showToast('Account created. You can now log in.', 'success');
     }
 
     function showError(id, show) {
@@ -95,7 +109,7 @@
     function validate() {
       let valid = true;
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailPattern.test(emailInput.value.trim())) {
+      if (!usernameInput.value.trim() || (!adminCheckbox.checked && usernameInput.value.includes('@') && !emailPattern.test(usernameInput.value.trim()))) {
         showError('username-error', true);
         valid = false;
       } else {
@@ -117,12 +131,19 @@
       loginBtn.textContent = 'Logging in...';
       loginBtn.disabled = true;
 
-      const result = await login(emailInput.value.trim(), passwordInput.value);
+      const result = login(
+        usernameInput.value.trim(),
+        passwordInput.value,
+        adminCheckbox.checked ? 'admin' : 'customer'
+      );
       if (result.ok) {
-        if (result.user.role === 'admin') {
-          location.href = 'admin/dashboard.html';
-        } else {
-          location.href = 'index.html';
+        try {
+          setSession(result.user);
+          location.href = result.user.role === 'admin' ? 'admin/dashboard.html' : 'index.html';
+        } catch (error) {
+          showToast('The login session could not be saved in this browser.', 'error');
+          loginBtn.textContent = 'Login';
+          loginBtn.disabled = false;
         }
       } else {
         showToast(result.message || 'Login failed.', 'error');

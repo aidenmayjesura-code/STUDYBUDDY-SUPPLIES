@@ -1,136 +1,90 @@
-// StudyBuddy Supplies - Supabase authentication for GitHub Pages.
+// Browser-only demo authentication. This is not suitable for protecting a public admin panel.
 
-const STUDYBUDDY_ADMIN_EMAIL = 'studdybuddysupplies@gmail.com';
-const AUTH_SCRIPT_URL = document.currentScript ? document.currentScript.src : location.href;
-let currentUser = null;
-let authInitializationError = null;
-let supabaseClient = null;
-
-async function loadSupabaseClient() {
-  if (!window.STUDYBUDDY_SUPABASE_CONFIG) {
-    await new Promise((resolve, reject) => {
-      const configScript = document.createElement('script');
-      configScript.src = new URL('supabase-config.js', AUTH_SCRIPT_URL).href;
-      configScript.onload = resolve;
-      configScript.onerror = () => reject(new Error('Could not load js/supabase-config.js.'));
-      document.head.appendChild(configScript);
-    });
-  }
-  const config = window.STUDYBUDDY_SUPABASE_CONFIG || {};
-  if (!config.url || !config.anonKey) {
-    return Promise.reject(new Error('Supabase is not configured. Add your project URL and publishable anon key in js/supabase-config.js.'));
-  }
-  if (/service[_-]?role|secret/i.test(config.anonKey)) {
-    return Promise.reject(new Error('The Supabase service-role/secret key must never be used in frontend code.'));
-  }
-  if (!window.supabase) {
-    return new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-      script.async = true;
-      script.onload = () => {
-        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-          reject(new Error('The Supabase browser library could not be initialized.'));
-          return;
-        }
-        resolve(window.supabase.createClient(config.url, config.anonKey));
-      };
-      script.onerror = () => reject(new Error('Could not load the Supabase browser library.'));
-      document.head.appendChild(script);
-    });
-  }
-  return Promise.resolve(window.supabase.createClient(config.url, config.anonKey));
-}
-
-const supabaseReady = loadSupabaseClient().then(client => {
-  supabaseClient = client;
-  return client;
-});
-
-function normalizeAuthUser(user) {
-  if (!user || !user.email) return null;
-  const email = String(user.email).trim().toLowerCase();
-  const appMetadata = user.app_metadata || {};
-  const userMetadata = user.user_metadata || {};
-  const adminRole = appMetadata.role === 'admin';
-  if (adminRole && email !== STUDYBUDDY_ADMIN_EMAIL) return null;
-  if (email === STUDYBUDDY_ADMIN_EMAIL && !adminRole) return null;
-
-  return {
-    id: user.id,
-    name: String(userMetadata.full_name || userMetadata.name || (adminRole ? 'Administrator' : 'StudyBuddy')),
-    username: String(userMetadata.username || ''),
-    phone: String(userMetadata.phone || ''),
-    email,
-    role: adminRole ? 'admin' : 'customer'
-  };
-}
-
-async function restoreAuthSession() {
-  const client = await supabaseReady;
-  const { data, error } = await client.auth.getSession();
-  if (error) throw error;
-
-  const sessionUser = data.session && data.session.user;
-  if (!sessionUser) return;
-  currentUser = normalizeAuthUser(sessionUser);
-  if (!currentUser) {
-    await client.auth.signOut();
-    throw new Error('This account is not authorized for the requested StudyBuddy Supplies role.');
-  }
-}
-
-const authReady = restoreAuthSession().catch(error => {
-  authInitializationError = error;
-});
+const SESSION_STORAGE_KEY = 'studyBuddy_session';
+const CUSTOMER_STORAGE_KEY = 'studyBuddy_customers';
+const authReady = Promise.resolve();
 
 function getSession() {
-  return currentUser ? { loggedIn: true, user: currentUser } : null;
+  try {
+    const stored = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!stored) return null;
+    const session = JSON.parse(stored);
+    return session && session.loggedIn && session.user ? session : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function setSession(user) {
+  const session = { loggedIn: true, user, loginTime: new Date().toISOString() };
+  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  return session;
 }
 
 function clearSession() {
-  currentUser = null;
+  localStorage.removeItem(SESSION_STORAGE_KEY);
 }
 
 function isLoggedIn() {
-  return currentUser !== null;
+  return getSession() !== null;
 }
 
 function getCurrentUser() {
-  return currentUser;
+  const session = getSession();
+  return session ? session.user : null;
 }
 
 function isAdmin() {
-  return Boolean(currentUser && currentUser.role === 'admin' && currentUser.email === STUDYBUDDY_ADMIN_EMAIL);
+  const user = getCurrentUser();
+  return Boolean(user && user.role === 'admin');
 }
 
 function isCustomer() {
-  return Boolean(currentUser && currentUser.role === 'customer');
+  const user = getCurrentUser();
+  return Boolean(user && user.role === 'customer');
 }
 
 function getAuthInitializationError() {
-  return authInitializationError;
+  return null;
 }
 
-function authErrorMessage(error) {
-  const message = error && error.message ? error.message : 'Could not connect to account storage. Please try again.';
-  if (/already registered|user already exists/i.test(message)) {
-    return 'That email is already registered. Please log in.';
+function getRegisteredCustomers() {
+  let stored;
+  try {
+    stored = localStorage.getItem(CUSTOMER_STORAGE_KEY);
+  } catch (error) {
+    return { ok: false, message: 'Your browser could not access saved accounts. Check your browser storage settings.' };
   }
-  if (/invalid login credentials/i.test(message)) {
-    return 'Email or password is incorrect.';
+
+  if (!stored) return { ok: true, customers: [] };
+
+  try {
+    const customers = JSON.parse(stored);
+    if (!Array.isArray(customers) || !customers.every(customer =>
+      customer &&
+      typeof customer === 'object' &&
+      typeof customer.name === 'string' &&
+      typeof customer.username === 'string' &&
+      typeof customer.email === 'string' &&
+      typeof customer.password === 'string' &&
+      customer.role === 'customer'
+    )) {
+      return { ok: false, message: 'Saved account data is invalid and was not changed.' };
+    }
+    return { ok: true, customers };
+  } catch (error) {
+    return { ok: false, message: 'Saved account data could not be read and was not changed.' };
   }
-  return message;
 }
 
-async function signup(fullName, username, phone, email, password) {
+function signup(fullName, username, phone, email, password) {
   const name = String(fullName || '').trim();
   const accountUsername = String(username || '').trim();
   const accountPhone = String(phone || '').trim();
   const accountEmail = String(email || '').trim().toLowerCase();
   const accountPassword = String(password || '');
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const normalizedPhone = accountPhone.replace(/[\s()-]/g, '');
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   if (!name || !accountUsername || !accountPhone || !accountEmail || !accountPassword) {
     return { ok: false, message: 'Please complete all fields.' };
@@ -144,64 +98,92 @@ async function signup(fullName, username, phone, email, password) {
   if (!emailPattern.test(accountEmail)) {
     return { ok: false, message: 'Please enter a valid email address.' };
   }
-  if (accountEmail === STUDYBUDDY_ADMIN_EMAIL) {
-    return { ok: false, message: 'That email is reserved for the administrator.' };
-  }
   if (accountPassword.length < 8 || accountPassword.length > 72) {
     return { ok: false, message: 'Your password must be between 8 and 72 characters.' };
   }
 
-  try {
-    const client = await supabaseReady;
-    const { error } = await client.auth.signUp({
-      email: accountEmail,
-      password: accountPassword,
-      options: {
-        data: {
-          full_name: name,
-          username: accountUsername,
-          phone: normalizedPhone
-        },
-        emailRedirectTo: new URL('login.html', document.baseURI).href
-      }
-    });
-    if (error) throw error;
-    return { ok: true, message: 'Your account was created successfully. Check your email if confirmation is enabled.' };
-  } catch (error) {
-    return { ok: false, message: authErrorMessage(error) };
+  const result = getRegisteredCustomers();
+  if (!result.ok) return result;
+
+  const usernameKey = accountUsername.toLowerCase();
+  if (result.customers.some(customer =>
+    customer.username.toLowerCase() === usernameKey || customer.email.toLowerCase() === accountEmail
+  )) {
+    return { ok: false, message: 'That username or email is already registered. Please log in or use different details.' };
   }
+
+  const customer = {
+    name,
+    username: accountUsername,
+    phone: normalizedPhone,
+    email: accountEmail,
+    password: accountPassword,
+    role: 'customer'
+  };
+
+  try {
+    localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify([...result.customers, customer]));
+  } catch (error) {
+    return { ok: false, message: 'Your account could not be saved in this browser. Check available storage and try again.' };
+  }
+
+  return {
+    ok: true,
+    user: {
+      name: customer.name,
+      username: customer.username,
+      phone: customer.phone,
+      email: customer.email,
+      role: 'customer'
+    },
+    message: 'Account created. You can now log in.'
+  };
 }
 
-async function login(email, password) {
-  const identifier = String(email || '').trim().toLowerCase();
+function login(identifier, password, role = 'customer') {
+  const usernameOrEmail = String(identifier || '').trim();
   const pass = String(password || '');
-  if (!identifier || !pass) {
-    return { ok: false, message: 'Email and password are required.' };
+  if (!usernameOrEmail || !pass) {
+    return { ok: false, message: 'Username/email and password are required.' };
   }
 
-  try {
-    const client = await supabaseReady;
-    const { data, error } = await client.auth.signInWithPassword({
-      email: identifier,
-      password: pass
-    });
-    if (error) throw error;
+  if (role === 'admin') {
+    return {
+      ok: true,
+      user: {
+        name: usernameOrEmail,
+        username: usernameOrEmail,
+        email: usernameOrEmail.includes('@') ? usernameOrEmail.toLowerCase() : '',
+        role: 'admin'
+      }
+    };
+  }
 
-    const user = normalizeAuthUser(data.user);
-    if (!user) {
-      await client.auth.signOut();
-      return { ok: false, message: 'This account does not have an authorized StudyBuddy Supplies role.' };
+  const result = getRegisteredCustomers();
+  if (!result.ok) return result;
+
+  const identifierKey = usernameOrEmail.toLowerCase();
+  const customer = result.customers.find(account =>
+    (account.username.toLowerCase() === identifierKey || account.email.toLowerCase() === identifierKey) &&
+    account.password === pass &&
+    account.role === 'customer'
+  );
+  if (!customer) {
+    return { ok: false, message: 'We could not find a customer account with those details.' };
+  }
+
+  return {
+    ok: true,
+    user: {
+      name: customer.name,
+      username: customer.username,
+      phone: customer.phone || '',
+      email: customer.email,
+      role: 'customer'
     }
-    currentUser = user;
-    return { ok: true, user };
-  } catch (error) {
-    return { ok: false, message: authErrorMessage(error) };
-  }
+  };
 }
 
-async function logout() {
-  const client = await supabaseReady;
-  const { error } = await client.auth.signOut();
-  if (error) throw error;
+function logout() {
   clearSession();
 }
