@@ -1,12 +1,117 @@
-// StudyBuddy Supplies - Orders (localStorage)
-// Works together with products.js: placing an order reduces stock;
-// cancelling a stock-reduced order restores stock. An order only
-// reduces stock once (tracked by stockReduced).
-
-const ORDER_STORAGE_KEY = 'studyBuddy_orders';
+// StudyBuddy Supplies - shared order history and tracking through Supabase.
 
 const ORDER_STATUSES = ['Pending', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled', 'Ready for Pickup', 'Completed'];
 const ORDER_TRACKING_STATUSES = ['Pending', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered'];
+let orderCache = [];
+
+function mapOrder(row) {
+  return { ...row, date: row.date || row.created_at, total: Number(row.total) };
+}
+
+async function loadOrders() {
+  await authReady;
+  const user = getCurrentUser();
+  if (!user) {
+    orderCache = [];
+    return orderCache;
+  }
+
+  const client = await supabaseReady;
+  let query = client.from('orders').select('*').order('date', { ascending: false });
+  if (!isAdmin()) query = query.eq('user_id', user.id);
+  const { data, error } = await query;
+  if (error) throw error;
+  orderCache = data.map(mapOrder);
+  window.dispatchEvent(new Event('ordersUpdated'));
+  return orderCache;
+}
+
+const ordersReady = loadOrders();
+const dataReady = Promise.all([
+  authReady,
+  typeof productsReady === 'undefined' ? Promise.resolve() : productsReady,
+  ordersReady
+]);
+
+function getOrders() {
+  return orderCache.slice();
+}
+
+function generateOrderNumber() {
+  const date = new Date();
+  const year = String(date.getFullYear()).slice(-2);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const random = String(Math.floor(Math.random() * 9000 + 1000));
+  return 'SB' + year + month + day + random;
+}
+
+async function placeOrder(customerInfo, items) {
+  const user = getCurrentUser();
+  if (!user || user.role !== 'customer') {
+    throw new Error('Please sign in with a customer account to place an order.');
+  }
+  const client = await supabaseReady;
+  const requestedItems = items.map(item => ({
+    id: item.product.id,
+    name: item.product.name,
+    image: item.product.image || '',
+    color: item.color,
+    size: item.size,
+    qty: item.qty
+  }));
+  const { data, error } = await client.rpc('place_order', {
+    p_number: generateOrderNumber(),
+    p_customer: customerInfo,
+    p_items: requestedItems
+  });
+  if (error) throw error;
+
+  const savedOrder = Array.isArray(data) ? data[0] : data;
+  if (!savedOrder) throw new Error('Supabase did not return the saved order.');
+  const order = mapOrder(savedOrder);
+  orderCache.unshift(order);
+  await loadProducts();
+  window.dispatchEvent(new Event('ordersUpdated'));
+  return order;
+}
+
+function getOrder(number) {
+  return orderCache.find(order => order.number === number);
+}
+
+function getOrdersForCurrentCustomer() {
+  const user = getCurrentUser();
+  if (!user || user.role !== 'customer') return [];
+  return orderCache.filter(order => order.user_id === user.id);
+}
+
+async function updateOrderStatus(orderNumber, newStatus) {
+  if (!isAdmin()) throw new Error('Only the authorized administrator can update order status.');
+  if (!ORDER_STATUSES.includes(newStatus)) throw new Error('Invalid order status.');
+  const client = await supabaseReady;
+  const { data, error } = await client.from('orders')
+    .update({ status: newStatus })
+    .eq('number', orderNumber)
+    .select()
+    .single();
+  if (error) throw error;
+  const updated = mapOrder(data);
+  orderCache = orderCache.map(order => order.number === orderNumber ? updated : order);
+  await loadProducts();
+  window.dispatchEvent(new Event('ordersUpdated'));
+  return true;
+}
+
+async function deleteOrder(orderNumber) {
+  if (!isAdmin()) throw new Error('Only the authorized administrator can delete orders.');
+  const client = await supabaseReady;
+  const { error } = await client.from('orders').delete().eq('number', orderNumber);
+  if (error) throw error;
+  orderCache = orderCache.filter(order => order.number !== orderNumber);
+  await loadProducts();
+  window.dispatchEvent(new Event('ordersUpdated'));
+}
 
 function getOrderTrackingIndex(status) {
   if (status === 'Ready for Pickup') return ORDER_TRACKING_STATUSES.indexOf('Preparing');
@@ -14,158 +119,9 @@ function getOrderTrackingIndex(status) {
   return ORDER_TRACKING_STATUSES.indexOf(status);
 }
 
-function getOrders() {
-  return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY)) || [];
-}
-
-function saveOrders(orders) {
-  localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(orders));
-}
-
-function generateOrderNumber() {
-  const date = new Date();
-  const y = date.getFullYear().toString().slice(-2);
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  const random = String(Math.floor(Math.random() * 9000 + 1000));
-  return 'SB' + y + m + d + random;
-}
-
-function placeOrder(customerInfo, items, total) {
-  const orders = getOrders();
-  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-
-  // Reduce stock for each ordered item (once per order)
-  for (const item of items) {
-    const product = getProduct(item.product.id);
-    if (!product) {
-      throw new Error(`Product "${item.product.name}" not found.`);
-    }
-    if (product.stock < item.qty) {
-      throw new Error(`Not enough stock for ${item.product.name}.`);
-    }
-  }
-  for (const item of items) {
-    reduceStock(item.product.id, item.qty);
-  }
-
-  const order = {
-    number: generateOrderNumber(),
-    date: new Date().toISOString(),
-    status: 'Pending',
-    stockReduced: true,
-    customer: customerInfo,
-    customerAccount: currentUser && currentUser.role === 'customer'
-      ? {
-          username: currentUser.username || '',
-          email: currentUser.email || ''
-        }
-      : null,
-    items: items.map(i => ({
-      id: i.product.id,
-      name: i.product.name,
-      image: i.product.image || '',
-      color: i.color,
-      size: i.size,
-      unitPrice: i.unitPrice,
-      qty: i.qty,
-      price: i.unitPrice,
-      subtotal: i.subtotal
-    })),
-    total: total
-  };
-  orders.unshift(order);
-  saveOrders(orders);
-  window.dispatchEvent(new Event('ordersUpdated'));
-  return order;
-}
-
-function getOrder(number) {
-  return getOrders().find(o => o.number === number);
-}
-
-function getOrdersForCurrentCustomer() {
-  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-  if (!currentUser || currentUser.role !== 'customer') return [];
-
-  const username = String(currentUser.username || '').trim().toLowerCase();
-  const email = String(currentUser.email || '').trim().toLowerCase();
-  if (!username && !email) return [];
-
-  return getOrders().filter(order => {
-    const account = order.customerAccount;
-    if (!account) return false;
-    return (email && String(account.email || '').trim().toLowerCase() === email) ||
-      (username && String(account.username || '').trim().toLowerCase() === username);
-  });
-}
-
-function updateOrderStatus(orderNumber, newStatus) {
-  if (typeof isAdmin !== 'function' || !isAdmin()) {
-    throw new Error('Only an administrator can update order status.');
-  }
-  if (!ORDER_STATUSES.includes(newStatus)) {
-    throw new Error('Invalid order status.');
-  }
-  const orders = getOrders();
-  const order = orders.find(o => o.number === orderNumber);
-  if (!order) {
-    throw new Error('Order not found.');
-  }
-  const oldStatus = order.status;
-  if (oldStatus === newStatus) {
-    return true;
-  }
-
-  // Leaving a cancelled state restores stock only if cancellation had restored it.
-  if (oldStatus === 'Cancelled' && newStatus !== 'Cancelled' && order.stockReduced === false) {
-    for (const item of order.items) {
-      const product = getProduct(item.id);
-      if (product && product.stock < item.qty) {
-        throw new Error(`Not enough stock to reactivate ${item.name}.`);
-      }
-    }
-    for (const item of order.items) {
-      reduceStock(item.id, item.qty);
-    }
-    order.stockReduced = true;
-  }
-
-  // Entering Cancelled: restore stock if it was previously reduced.
-  if (oldStatus !== 'Cancelled' && newStatus === 'Cancelled' && order.stockReduced === true) {
-    for (const item of order.items) {
-      restoreStock(item.id, item.qty);
-    }
-    order.stockReduced = false;
-  }
-
-  order.status = newStatus;
-  saveOrders(orders);
-  window.dispatchEvent(new Event('ordersUpdated'));
-  return true;
-}
-
-function deleteOrder(orderNumber) {
-  const orders = getOrders();
-  const idx = orders.findIndex(o => o.number === orderNumber);
-  if (idx === -1) {
-    throw new Error('Order not found.');
-  }
-  const order = orders[idx];
-  // Restore stock if this order had reduced it and is not already cancelled-restored.
-  if (order.stockReduced === true && order.status !== 'Cancelled') {
-    for (const item of order.items) {
-      restoreStock(item.id, item.qty);
-    }
-  }
-  orders.splice(idx, 1);
-  saveOrders(orders);
-  window.dispatchEvent(new Event('ordersUpdated'));
-}
-
 function formatOrderDate(isoString) {
-  const d = new Date(isoString);
-  return d.toLocaleDateString('en-PH', {
+  const date = new Date(isoString);
+  return date.toLocaleDateString('en-PH', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -175,40 +131,36 @@ function formatOrderDate(isoString) {
 }
 
 function getCustomers() {
-  const orders = getOrders();
-  const map = {};
-  for (const order of orders) {
-    const key = (order.customer && order.customer.contact) || order.number;
-    if (!map[key]) {
-      map[key] = {
-        name: order.customer ? order.customer.name : 'Unknown',
-        contact: order.customer ? order.customer.contact : '',
-        address: order.customer ? order.customer.address : '',
+  const customers = new Map();
+  for (const order of orderCache) {
+    const key = order.user_id || order.number;
+    if (!customers.has(key)) {
+      customers.set(key, {
+        name: order.customer && order.customer.name || 'Unknown',
+        contact: order.customer && order.customer.contact || '',
+        address: order.customer && order.customer.address || '',
         orders: []
-      };
+      });
     }
-    map[key].orders.push(order);
+    customers.get(key).orders.push(order);
   }
-  return Object.values(map).map(c => ({
-    name: c.name,
-    contact: c.contact,
-    address: c.address,
-    orderCount: c.orders.length,
-    totalSpent: c.orders.reduce((sum, o) => sum + o.total, 0),
-    orders: c.orders
+  return Array.from(customers.values()).map(customer => ({
+    ...customer,
+    orderCount: customer.orders.length,
+    totalSpent: customer.orders.reduce((sum, order) => sum + order.total, 0)
   }));
 }
 
 function getTotalSales() {
-  return getOrders()
-    .filter(o => o.status === 'Delivered' || o.status === 'Completed')
-    .reduce((sum, o) => sum + o.total, 0);
+  return orderCache
+    .filter(order => order.status === 'Delivered' || order.status === 'Completed')
+    .reduce((sum, order) => sum + order.total, 0);
 }
 
 function getPendingOrders() {
-  return getOrders().filter(o => o.status === 'Pending');
+  return orderCache.filter(order => order.status === 'Pending');
 }
 
 function getCompletedOrders() {
-  return getOrders().filter(o => o.status === 'Delivered' || o.status === 'Completed');
+  return orderCache.filter(order => order.status === 'Delivered' || order.status === 'Completed');
 }

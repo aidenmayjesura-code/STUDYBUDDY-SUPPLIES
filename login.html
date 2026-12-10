@@ -45,7 +45,7 @@
       <div id="login-toast" class="login-toast"></div>
 
       <div class="login-footer">
-        <p>Accounts are stored securely by the StudyBuddy Supplies MySQL database.</p>
+        <p>Accounts are securely managed by StudyBuddy Supplies authentication.</p>
     </div>
   </div>
 </div>
@@ -65,6 +65,10 @@
 
     // Already logged in? Redirect accordingly.
     authReady.then(() => {
+      if (getAuthInitializationError()) {
+        showToast(getAuthInitializationError().message, 'error');
+        return;
+      }
       if (!isLoggedIn()) return;
       const user = getCurrentUser();
       location.href = user && user.role === 'admin' ? 'admin/dashboard.html' : 'index.html';
@@ -115,7 +119,6 @@
 
       const result = await login(emailInput.value.trim(), passwordInput.value);
       if (result.ok) {
-        setSession(result.user);
         if (result.user.role === 'admin') {
           location.href = 'admin/dashboard.html';
         } else {

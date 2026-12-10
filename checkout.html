@@ -62,10 +62,6 @@
   <script src="js/orders.js"></script>
   <script src="js/main.js"></script>
   <script>
-    authReady.then(() => {
-      if (!isLoggedIn()) location.href = 'login.html';
-    });
-
     renderHeader();
     renderFooter();
     initMobileMenu();
@@ -113,7 +109,7 @@
 
     let submitting = false;
 
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', async function(e) {
       e.preventDefault();
       if (submitting) return;
       if (!validate()) return;
@@ -136,7 +132,7 @@
       submitBtn.disabled = true;
 
       try {
-        const order = placeOrder(customerInfo, items, getTotal());
+        const order = await placeOrder(customerInfo, items);
         localStorage.setItem('studyBuddy_lastOrder', JSON.stringify(order));
         clearCart();
         location.href = 'confirmation.html';
@@ -147,7 +143,16 @@
         submitBtn.disabled = false;
       }
     });
-    renderSummary();
+    dataReady.then(() => {
+      if (!isLoggedIn()) {
+        location.href = 'login.html';
+        return;
+      }
+      renderSummary();
+    }).catch(error => {
+      alert('We could not load checkout data. Please refresh the page and try again.');
+      console.error('Checkout data loading failed:', error);
+    });
   </script>
 </body>
 </html>

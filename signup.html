@@ -70,7 +70,7 @@
 
         <div class="login-footer">
           <p class="account-prompt">Already have an account? <a href="login.html">Log in</a></p>
-          <p class="demo-security-note">Your customer account is stored in the StudyBuddy Supplies MySQL database.</p>
+          <p class="demo-security-note">Your customer account is securely managed by StudyBuddy Supplies authentication.</p>
         </div>
       </main>
     </div>
@@ -89,6 +89,10 @@
     const signupToast = document.getElementById('signup-toast');
 
     authReady.then(() => {
+      if (getAuthInitializationError()) {
+        showToast(getAuthInitializationError().message, 'error');
+        return;
+      }
       if (!isLoggedIn()) return;
       const currentUser = getCurrentUser();
       location.href = currentUser && currentUser.role === 'admin' ? 'admin/dashboard.html' : 'index.html';
@@ -151,7 +155,7 @@
         return;
       }
 
-      showToast('Account created successfully! Taking you to login…', 'success');
+      showToast(result.message || 'Account created successfully! Taking you to login…', 'success');
       setTimeout(() => {
         location.href = 'login.html?registered=1';
       }, 1200);

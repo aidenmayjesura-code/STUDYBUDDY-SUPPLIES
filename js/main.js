@@ -281,7 +281,7 @@ async function renderFooter() {
         </div>
       </div>
       <div class="footer-bottom">
-        <p>&copy; 2026 StudyBuddy Supplies. Frontend demo — orders saved in browser only.</p>
+        <p>&copy; 2026 StudyBuddy Supplies. Customer orders are saved securely in Supabase.</p>
       </div>
     </footer>
   `;

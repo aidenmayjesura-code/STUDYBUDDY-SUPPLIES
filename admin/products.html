@@ -22,7 +22,7 @@
         </div>
       </header>
       <div class="admin-content">
-        <p class="field-hint">To publish changes, export the catalog, replace <code>js/products-public.js</code> with the downloaded file, then commit and push it to GitHub.</p>
+        <p class="field-hint">Product changes are saved to Supabase and are shared with customers on all devices.</p>
         <div class="table-wrap">
           <table class="admin-table">
             <thead>
@@ -67,7 +67,7 @@
             <div class="form-group">
               <label for="p-image-file">Upload Image</label>
               <input type="file" id="p-image-file" accept="image/jpeg,image/png,image/webp">
-              <div class="field-hint">JPG, PNG, or WEBP up to 2 MB. Uploaded images are saved with this browser's product data.</div>
+              <div class="field-hint">JPG, PNG, or WEBP up to 2 MB. Uploaded images are stored in the Supabase product-images bucket.</div>
             </div>
             <div class="image-preview" id="image-preview"></div>
             <div class="actions" style="margin-top:18px;">
@@ -221,12 +221,12 @@
       previewImage(existingImage);
     };
 
-    window.deleteProductUI = function(id) {
+    window.deleteProductUI = async function(id) {
       const p = getProduct(id);
       if (!p) return;
       if (!confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
       try {
-        deleteProduct(id);
+        await deleteProduct(id);
         toast('Product deleted.', 'success');
         renderProducts();
       } catch (e) {
@@ -239,7 +239,7 @@
       try {
         const selectedFile = pImageFile.files[0];
         const image = selectedFile
-          ? await readImageFile(selectedFile)
+          ? await uploadProductImage(selectedFile)
           : pImage.value.trim() || existingImage || 'images/placeholder.svg';
         const product = {
           id: editId.value || undefined,
@@ -250,10 +250,10 @@
           image
         };
         if (editId.value) {
-          updateProduct(editId.value, product);
+          await updateProduct(editId.value, product);
           toast('Product updated.', 'success');
         } else {
-          addProduct(product);
+          await addProduct(product);
           toast('Product added.', 'success');
         }
         toggleForm();
@@ -263,7 +263,10 @@
       }
     });
 
-    renderProducts();
+    productsReady.then(renderProducts).catch(error => {
+      toast('Could not load products from Supabase.', 'error');
+      console.error('Product loading failed:', error);
+    });
   </script>
 </body>
 </html>

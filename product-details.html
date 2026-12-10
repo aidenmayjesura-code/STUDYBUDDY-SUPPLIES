@@ -70,148 +70,137 @@
   <script src="js/orders.js"></script>
   <script src="js/main.js"></script>
   <script>
-    authReady.then(() => {
-      if (!isLoggedIn()) location.href = 'login.html';
-    });
-
     renderHeader();
     renderFooter();
     initMobileMenu();
     updateCartBadge();
 
-    const params = new URLSearchParams(location.search);
-    const productId = params.get('id');
-    const product = getProduct(productId);
+    dataReady.then(() => {
+      if (!isLoggedIn()) {
+        location.href = 'login.html';
+        return;
+      }
 
-    if (!product) {
-      document.body.innerHTML = '<div class="container" style="text-align:center;padding:60px 20px;"><h2>Product not found.</h2><a href="shop.html" class="btn btn-primary">Back to Shop</a></div>';
-    } else {
-      // State
+      const productId = new URLSearchParams(location.search).get('id');
+      const product = getProduct(productId);
+      if (!product) {
+        document.body.innerHTML = '<div class="container" style="text-align:center;padding:60px 20px;"><h2>Product not found.</h2><a href="shop.html" class="btn btn-primary">Back to Shop</a></div>';
+        return;
+      }
+
       let selectedColor = null;
       let selectedSize = null;
       let currentPrice = product.price;
+      const variants = product.variants || { colors: null, sizes: null };
+      const detailImage = document.getElementById('detail-image');
+      const detailName = document.getElementById('detail-name');
+      const detailDescription = document.getElementById('detail-description');
+      const detailStock = document.getElementById('detail-stock');
+      const detailPrice = document.getElementById('detail-price');
+      const detailQty = document.getElementById('detail-qty');
+      const detailStockLimit = document.getElementById('detail-stock-limit');
+      const detailAddBtn = document.getElementById('detail-add-btn');
+      const detailToast = document.getElementById('detail-toast');
+      const colorGroup = document.getElementById('color-group');
+      const colorSwatches = document.getElementById('color-swatches');
+      const sizeGroup = document.getElementById('size-group');
+      const sizeButtons = document.getElementById('size-buttons');
 
-    const detailImage = document.getElementById('detail-image');
-    const detailName = document.getElementById('detail-name');
-    const detailDescription = document.getElementById('detail-description');
-    const detailStock = document.getElementById('detail-stock');
-    const detailPrice = document.getElementById('detail-price');
-    const detailQty = document.getElementById('detail-qty');
-    const detailStockLimit = document.getElementById('detail-stock-limit');
-    const detailAddBtn = document.getElementById('detail-add-btn');
-    const detailToast = document.getElementById('detail-toast');
-    const colorGroup = document.getElementById('color-group');
-    const colorSwatches = document.getElementById('color-swatches');
-    const sizeGroup = document.getElementById('size-group');
-    const sizeButtons = document.getElementById('size-buttons');
-    const qtyGroup = document.getElementById('qty-group');
+      function colorToHex(name) {
+        const colors = {
+          Pink: '#f8c3cd', Blue: '#a2d2ff', Purple: '#d8b4fe',
+          Green: '#a8e6cf', Yellow: '#fde047', Black: '#3a2e4a',
+          'Mint Green': '#a8e6cf', Red: '#fcc4cc'
+        };
+        return colors[name] || '#e9dff0';
+      }
 
-    // Render product
-    detailImage.src = resolveImagePath(product.image);
-    detailImage.alt = product.name;
-    detailName.textContent = product.name;
-    detailDescription.textContent = product.description || '';
-    detailStock.textContent = `In stock: ${product.stock}`;
-    detailPrice.textContent = formatPrice(product.price);
-    detailQty.max = product.stock;
-    detailStockLimit.textContent = `Maximum available: ${product.stock}`;
+      function showToast(message, type = 'success') {
+        detailToast.textContent = message;
+        detailToast.className = 'detail-toast show ' + type;
+        setTimeout(() => { detailToast.classList.remove('show'); }, 3000);
+      }
 
-    // Colors
-    const variants = product.variants || { colors: null, sizes: null };
-    if (variants.colors && variants.colors.length) {
-      colorGroup.style.display = 'block';
-      variants.colors.forEach(color => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'color-swatch';
-        btn.style.backgroundColor = colorToHex(color);
-        btn.setAttribute('aria-label', color);
-        btn.onclick = () => selectColor(color);
-        colorSwatches.appendChild(btn);
-      });
-      selectedColor = variants.colors[0];
-      updateColorSelection();
-    }
+      function updateColorSelection() {
+        colorSwatches.querySelectorAll('.color-swatch').forEach((swatch, index) => {
+          const selected = variants.colors[index] === selectedColor;
+          swatch.classList.toggle('selected', selected);
+          swatch.style.boxShadow = selected ? '0 0 0 3px var(--pink)' : '';
+        });
+      }
 
-    // Sizes
-    if (variants.sizes && variants.sizes.length) {
-      sizeGroup.style.display = 'block';
-      variants.sizes.forEach((sz, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'size-btn';
-        btn.textContent = `${sz.label}  ${formatPrice(sz.price)}`;
-        btn.onclick = () => selectSize(idx);
-        sizeButtons.appendChild(btn);
-      });
-      selectedSize = variants.sizes[0];
-      currentPrice = variants.sizes[0].price;
-      updateSizeSelection();
-    }
+      function updateSizeSelection() {
+        sizeButtons.querySelectorAll('.size-btn').forEach((button, index) => {
+          button.classList.toggle('selected', variants.sizes[index] === selectedSize);
+        });
+      }
 
-    function colorToHex(name) {
-      const map = {
-        'Pink': '#f8c3cd', 'Blue': '#a2d2ff', 'Purple': '#d8b4fe',
-        'Green': '#a8e6cf', 'Yellow': '#fde047', 'Black': '#3a2e4a',
-        'Mint Green': '#a8e6cf', 'Red': '#fcc4cc'
+      detailImage.src = resolveImagePath(product.image);
+      detailImage.alt = product.name;
+      detailName.textContent = product.name;
+      detailDescription.textContent = product.description || '';
+      detailStock.textContent = `In stock: ${product.stock}`;
+      detailPrice.textContent = formatPrice(product.price);
+      detailQty.max = product.stock;
+      detailStockLimit.textContent = `Maximum available: ${product.stock}`;
+
+      if (variants.colors && variants.colors.length) {
+        colorGroup.style.display = 'block';
+        selectedColor = variants.colors[0];
+        variants.colors.forEach(color => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'color-swatch';
+          button.style.backgroundColor = colorToHex(color);
+          button.setAttribute('aria-label', color);
+          button.addEventListener('click', () => {
+            selectedColor = color;
+            updateColorSelection();
+          });
+          colorSwatches.appendChild(button);
+        });
+        updateColorSelection();
+      }
+
+      if (variants.sizes && variants.sizes.length) {
+        sizeGroup.style.display = 'block';
+        selectedSize = variants.sizes[0];
+        currentPrice = selectedSize.price;
+        variants.sizes.forEach((size, index) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'size-btn';
+          button.textContent = `${size.label}  ${formatPrice(size.price)}`;
+          button.addEventListener('click', () => {
+            selectedSize = variants.sizes[index];
+            currentPrice = selectedSize.price;
+            detailPrice.textContent = formatPrice(currentPrice);
+            updateSizeSelection();
+          });
+          sizeButtons.appendChild(button);
+        });
+        detailPrice.textContent = formatPrice(currentPrice);
+        updateSizeSelection();
+      }
+
+      window.changeDetailQty = function(delta) {
+        const quantity = parseInt(detailQty.value, 10) || 1;
+        detailQty.value = Math.max(1, Math.min(product.stock, quantity + delta));
       };
-      return map[name] || '#e9dff0';
-    }
 
-    function selectColor(color) {
-      selectedColor = color;
-      updateColorSelection();
-    }
-
-    function updateColorSelection() {
-      const swatches = colorSwatches.querySelectorAll('.color-swatch');
-      swatches.forEach((sw, idx) => {
-        if (variants.colors[idx] === selectedColor) {
-          sw.classList.add('selected');
-          sw.style.boxShadow = '0 0 0 3px var(--pink)';
-        } else {
-          sw.classList.remove('selected');
-          sw.style.boxShadow = '';
-        }
+      detailQty.addEventListener('input', function() {
+        const quantity = parseInt(this.value, 10) || 1;
+        this.value = Math.max(1, Math.min(product.stock, quantity));
       });
-    }
 
-    function selectSize(idx) {
-      selectedSize = variants.sizes[idx];
-      currentPrice = selectedSize.price;
-      detailPrice.textContent = formatPrice(currentPrice);
-      updateSizeSelection();
-    }
-
-    function updateSizeSelection() {
-      const btns = sizeButtons.querySelectorAll('.size-btn');
-      btns.forEach((btn, idx) => {
-        if (variants.sizes[idx] === selectedSize) {
-          btn.classList.add('selected');
-        } else {
-          btn.classList.remove('selected');
+      detailAddBtn.addEventListener('click', function() {
+        const quantity = parseInt(detailQty.value, 10) || 1;
+        const sizeLabel = selectedSize ? selectedSize.label : null;
+        const result = addToCart(productId, quantity, selectedColor, sizeLabel, currentPrice);
+        if (!result.ok) {
+          showToast(result.message, 'error');
+          return;
         }
-      });
-    }
-
-    window.changeDetailQty = function(delta) {
-      let val = parseInt(detailQty.value) || 1;
-      val = Math.max(1, Math.min(product.stock, val + delta));
-      detailQty.value = val;
-    };
-
-    detailQty.addEventListener('input', function() {
-      let val = parseInt(this.value) || 1;
-      if (val > product.stock) val = product.stock;
-      if (val < 1) val = 1;
-      this.value = val;
-    });
-
-    detailAddBtn.addEventListener('click', function() {
-      const qty = parseInt(detailQty.value) || 1;
-      const sizeLabel = selectedSize ? selectedSize.label : null;
-      const result = addToCart(productId, qty, selectedColor, sizeLabel, currentPrice);
-      if (result.ok) {
         showToast(result.message);
         updateCartBadge();
         detailAddBtn.textContent = 'Added!';
@@ -222,17 +211,11 @@
           detailAddBtn.style.background = '';
           detailAddBtn.style.color = '';
         }, 1200);
-      } else {
-        showToast(result.message, 'error');
-      }
+      });
+    }).catch(error => {
+      document.getElementById('detail-name').textContent = 'Product details are unavailable.';
+      console.error('Product loading failed:', error);
     });
-
-      function showToast(message, type = 'success') {
-        detailToast.textContent = message;
-        detailToast.className = 'detail-toast show ' + type;
-        setTimeout(() => { detailToast.classList.remove('show'); }, 3000);
-      }
-    }
   </script>
 </body>
 </html>

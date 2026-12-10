@@ -7,6 +7,8 @@
 !database.sql
 !customer_database.sql
 !customer_phone_number_migration.sql
+!supabase/schema.sql
+!supabase/product-columns-migration.sql
 *.sql.gz
 *.dump
 *.bak

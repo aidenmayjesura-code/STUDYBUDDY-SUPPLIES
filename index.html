@@ -95,7 +95,7 @@
           <img src="images/pencil-case.jpg.png" alt="Pastel pencil cases">
         </figure>
         <figure class="supply-card supply-pens">
-          <img src="images/ballpoint-pen - Copy.jpg" alt="Colorful pens">
+          <img src="images/ballpoint-pen - Copy.jpg.jpg" alt="Colorful pens">
         </figure>
         <figure class="supply-card supply-crayons">
           <img src="images/colored-pencils - Copy.jpg" alt="A set of colored pencils">
@@ -187,6 +187,7 @@
     renderFooter();
     initMobileMenu();
     updateCartBadge();
+    dataReady.catch(error => console.error('Shared data loading failed:', error));
 
     const categoryList = document.getElementById('category-list');
     categoryList.innerHTML = CATEGORIES.map(c => `

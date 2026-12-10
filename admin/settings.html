@@ -21,26 +21,26 @@
         <div class="admin-form">
           <h3>About</h3>
           <p>StudyBuddy Supplies — School Supplies Ordering System (Admin Panel)</p>
-          <p>This is a frontend-only demonstration. All data (products, stock, orders) is stored in your browser's localStorage.</p>
+          <p>Products, inventory, and customer orders are stored in the shared StudyBuddy Supplies Supabase project.</p>
         </div>
 
         <div class="admin-form" style="margin-top:24px;">
           <h3>Data Management</h3>
-          <p>Reset all sample data to defaults. This clears products, stock, and orders from browser storage.</p>
+          <p>Manage local shopping data in this browser without deleting shared customer or catalog records.</p>
           <div class="actions" style="margin-top:12px;">
-            <button class="btn btn-outline" onclick="resetData()">Reset to Default Data</button>
-            <button class="btn btn-delete" onclick="clearAllData()">Clear All Data</button>
+            <button class="btn btn-outline" onclick="resetData()">Reset Shopping Cart</button>
+            <button class="btn btn-delete" onclick="clearAllData()">Clear Local Checkout Data</button>
           </div>
         </div>
 
         <div class="admin-form" style="margin-top:24px;">
           <h3>Important Notes</h3>
           <ul style="color:var(--text);margin-top:8px;line-height:1.8;">
-            <li>For GitHub Pages, export the catalog from Manage Products, replace <code>js/products-public.js</code>, then commit and push the update. GitHub Pages cannot publish localStorage changes automatically.</li>
-            <li>localStorage only works in a single browser — it does not sync across devices or users.</li>
-            <li>Admin access is verified on the server and requires the configured admin account.</li>
-            <li>Real multi-user ordering and shared inventory require a backend and database.</li>
-            <li>Do not store real customer data here; it is saved locally in the browser.</li>
+            <li>Configure the Supabase project URL and publishable anon key in <code>js/supabase-config.js</code>. For an existing project, run <code>supabase/product-columns-migration.sql</code> only; do not rerun the full schema unless its current RLS policies have been reviewed. Set the Auth Site URL to <code>https://aidenmayjesura-code.github.io/STUDYBUDDY-SUPPLIES/</code> and allow <code>https://aidenmayjesura-code.github.io/STUDYBUDDY-SUPPLIES/login.html</code> as a redirect URL.</li>
+            <li>Create the authorized admin user in Supabase Auth. Run the final admin-role update statement in the schema after the user exists, then sign in again to refresh the role claim.</li>
+            <li>Accounts from the previous database are not automatically imported into Supabase; migrate any existing customers before switching them to the online login.</li>
+            <li>Supabase Row Level Security protects shared products, profiles, orders, and product images.</li>
+            <li>Never put a Supabase service-role or secret key in this website.</li>
           </ul>
         </div>
       </div>
@@ -62,17 +62,15 @@
     renderAdminSidebar();
 
     window.resetData = function() {
-      if (!confirm('Reset all products, stock, and orders to default sample data? This cannot be undone.')) return;
-      localStorage.removeItem('studyBuddy_products');
-      localStorage.removeItem('studyBuddy_orders');
+      if (!confirm("Clear this browser's shopping cart? Shared products and orders will not be changed.")) return;
       localStorage.removeItem('studyBuddy_cart');
-      localStorage.removeItem('studyBuddy_lastOrder');
       location.reload();
     };
 
     window.clearAllData = function() {
-      if (!confirm('Clear ALL data including products, stock, orders, and cart? This cannot be undone.')) return;
-      localStorage.clear();
+      if (!confirm("Clear this browser's shopping cart and last-order receipt? Shared products and orders will not be changed.")) return;
+      localStorage.removeItem('studyBuddy_cart');
+      localStorage.removeItem('studyBuddy_lastOrder');
       location.reload();
     };
   </script>

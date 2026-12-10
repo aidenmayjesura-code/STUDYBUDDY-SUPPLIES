@@ -83,7 +83,13 @@
       }).join('');
     }
 
-    renderCustomers();
+    ordersReady.then(() => {
+      if (isAdmin()) renderCustomers();
+    }).catch(error => {
+      document.getElementById('customer-table').innerHTML =
+        '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">Could not load customer orders.</td></tr>';
+      console.error('Customer list loading failed:', error);
+    });
   </script>
 </body>
 </html>

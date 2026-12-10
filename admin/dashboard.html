@@ -84,8 +84,15 @@
       `).join('');
     }
 
-    renderStats();
-    renderRecentOrders();
+    dataReady.then(() => {
+      if (!isLoggedIn() || !isAdmin()) return;
+      renderStats();
+      renderRecentOrders();
+    }).catch(error => {
+      document.getElementById('recent-orders').innerHTML =
+        '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">Could not load dashboard data.</td></tr>';
+      console.error('Admin dashboard data loading failed:', error);
+    });
   </script>
 </body>
 </html>

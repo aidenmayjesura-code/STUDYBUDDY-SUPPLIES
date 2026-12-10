@@ -42,10 +42,6 @@
   <script src="js/orders.js"></script>
   <script src="js/main.js"></script>
   <script>
-    authReady.then(() => {
-      if (!isLoggedIn()) location.href = 'login.html';
-    });
-
     renderHeader();
     renderFooter();
     initMobileMenu();
@@ -96,7 +92,17 @@
 
     window.updateCartQty = function(id, color, size, qty) {
       setQty(id, color, size, qty);
-      renderCart();
+      dataReady.then(() => {
+        if (!isLoggedIn()) {
+          location.href = 'login.html';
+          return;
+        }
+        renderCart();
+      }).catch(error => {
+        cartEmptyEl.style.display = 'block';
+        cartEmptyEl.querySelector('p').textContent = 'We could not load products. Please refresh the page and try again.';
+        console.error('Cart data loading failed:', error);
+      });
     };
 
     window.updateCartQtyInput = function(id, color, size, val) {

@@ -1,0 +1,60 @@
+[33mcommit 10790d9772bae3c29bf7b1ca7fa207477371b712[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: Aiden May Jesura <aidenmay_jesura@sjp2cd.edu.ph>
+Date:   Thu Dec 10 01:19:49 2026 +0800
+
+    Update StudyBuddy Supplies authentication and website features
+    
+    Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+
+ .gitignore                          |  20 [32m+++[m
+ .htaccess                           |   3 [32m+[m
+ admin/customers.html                |   9 [32m+[m[31m-[m
+ admin/dashboard.html                |   9 [32m+[m[31m-[m
+ admin/inventory.html                |   9 [32m+[m[31m-[m
+ admin/orders.html                   |   9 [32m+[m[31m-[m
+ admin/products.html                 |   9 [32m+[m[31m-[m
+ admin/settings.html                 |  11 [32m+[m[31m-[m
+ admin_auth_config.php               |   4 [32m+[m
+ admin_page_guard.php                |  71 [32m+++++++++[m
+ cart.html                           |   7 [32m+[m[31m-[m
+ checkout.html                       |   7 [32m+[m[31m-[m
+ confirmation.html                   |   7 [32m+[m[31m-[m
+ customer_auth.php                   | 290 [32m++++++++++++++++++++++++++++++++++++[m
+ customer_config.php                 |  16 [32m++[m
+ customer_database.sql               |  18 [32m+++[m
+ customer_page_guard.php             |  37 [32m+++++[m
+ customer_phone_number_migration.sql |  55 [32m+++++++[m
+ customer_session.php                |  19 [32m+++[m
+ index.html                          |  12 [32m+[m[31m-[m
+ js/admin.js                         |  10 [32m+[m[31m-[m
+ js/auth.js                          | 198 [32m++++++++++++[m[31m------------[m
+ js/main.js                          |  29 [32m+++[m[31m-[m
+ login.html                          |  76 [32m++++[m[31m------[m
+ orders.html                         |  12 [32m+[m[31m-[m
+ product-details.html                |   7 [32m+[m[31m-[m
+ setup_admin.php                     |  62 [32m++++++++[m
+ setup_admin.ps1                     |  46 [32m++++++[m
+ shop.html                           |   8 [32m+[m[31m-[m
+ signup.html                         |  28 [32m+++[m[31m-[m
+ 30 files changed, 878 insertions(+), 220 deletions(-)
+
+[33mcommit a674406ac63967db8ab218142f4869c80addc4c8[m
+Author: Aiden May Jesura <aidenmay_jesura@sjp2cd.edu.ph>
+Date:   Wed Dec 9 00:43:17 2026 +0800
+
+    Update StudyBuddy Supplies website
+
+ admin/dashboard.html  |  1 [32m+[m
+ admin/inventory.html  |  1 [32m+[m
+ admin/orders.html     |  1 [32m+[m
+ admin/products.html   |  7 [32m++++++[m[31m-[m
+ admin/settings.html   |  2 [32m++[m
+ cart.html             |  1 [32m+[m
+ checkout.html         |  1 [32m+[m
+ index.html            |  1 [32m+[m
+ js/products-public.js |  1 [32m+[m
+ js/products.js        | 50 [32m++++++++++++++++++++++++++++++++++++++++++++++++++[m
+ orders.html           |  1 [32m+[m
+ product-details.html  |  1 [32m+[m
+ shop.html             |  1 [32m+[m
+ 13 files changed, 68 insertions(+), 1 deletion(-)

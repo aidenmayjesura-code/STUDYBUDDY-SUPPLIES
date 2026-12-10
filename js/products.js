@@ -1,205 +1,6 @@
-// StudyBuddy Supplies - Shared product data layer
-// Products and stock are persisted in localStorage so the client shop
-// and admin dashboard share the same data (single-browser demo only).
+// StudyBuddy Supplies - shared Supabase product catalog.
 
-const PRODUCTS_STORAGE_KEY = 'studyBuddy_products';
-const PUBLISHED_CATALOG_VERSION_KEY = 'studyBuddy_published_catalog_version';
 const LOW_STOCK_THRESHOLD = 10;
-
-const DEFAULT_PRODUCTS = [
-  {
-    id: 'notebook',
-    name: 'Notebook',
-    price: 35,
-    stock: 50,
-    category: 'paper',
-    image: 'images/products/notebook.jpg',
-    description: 'A cute lined notebook perfect for taking down class notes and doodles.',
-    variants: {
-      colors: ['Pink', 'Blue', 'Purple', 'Green', 'Yellow'],
-      sizes: [
-        { label: 'Small (80 pages)', price: 35 },
-        { label: 'Large (120 pages)', price: 50 }
-      ]
-    }
-  },
-  {
-    id: 'ballpen',
-    name: 'Ballpen',
-    price: 12,
-    stock: 100,
-    category: 'writing',
-    image: 'images/products/ballpen.jpg',
-    description: 'Smooth-writing ballpen for everyday school use.',
-    variants: {
-      colors: null,
-      sizes: [
-        { label: 'Single', price: 12 },
-        { label: 'Pack of 5', price: 50 }
-      ]
-    }
-  },
-  {
-    id: 'pencil',
-    name: 'Pencil',
-    price: 10,
-    stock: 120,
-    category: 'writing',
-    image: 'images/products/pencil.jpg',
-    description: 'Classic wooden pencil with eraser, ideal for sketching and writing.',
-    variants: {
-      colors: null,
-      sizes: [
-        { label: 'Single', price: 10 },
-        { label: 'Pack of 12', price: 100 }
-      ]
-    }
-  },
-  {
-    id: 'eraser',
-    name: 'Eraser',
-    price: 8,
-    stock: 80,
-    category: 'writing',
-    image: 'images/products/eraser.jpg',
-    description: 'Soft eraser that cleanly removes pencil marks without smudging.',
-    variants: {
-      colors: null,
-      sizes: [
-        { label: 'Single', price: 8 },
-        { label: 'Pack of 5', price: 35 }
-      ]
-    }
-  },
-  {
-    id: 'ruler',
-    name: 'Ruler',
-    price: 15,
-    stock: 60,
-    category: 'tools',
-    image: 'images/products/ruler.jpg',
-    description: 'Clear plastic ruler for drawing straight lines and measuring.',
-    variants: {
-      colors: null,
-      sizes: [
-        { label: 'Single', price: 15 },
-        { label: 'Pack of 3', price: 40 }
-      ]
-    }
-  },
-  {
-    id: 'crayons',
-    name: 'Crayons',
-    price: 45,
-    stock: 40,
-    category: 'art',
-    image: 'images/products/crayons.jpg',
-    description: 'Vibrant wax crayons for coloring and art projects.',
-    variants: {
-      colors: null,
-      sizes: [
-        { label: 'Box of 24', price: 45 },
-        { label: 'Pack of 2 boxes', price: 85 }
-      ]
-    }
-  },
-  {
-    id: 'colored-pencils',
-    name: 'Colored Pencils',
-    price: 60,
-    stock: 40,
-    category: 'art',
-    image: 'images/products/colored-pencils.jpg',
-    description: 'Richly pigmented colored pencils for drawing and shading.',
-    variants: {
-      colors: null,
-      sizes: [
-        { label: 'Box of 12', price: 60 },
-        { label: 'Pack of 2 boxes', price: 110 }
-      ]
-    }
-  },
-  {
-    id: 'school-bag',
-    name: 'School Bag',
-    price: 350,
-    stock: 20,
-    category: 'bags',
-    image: 'images/products/school-bag.jpg',
-    description: 'Spacious and cute school bag to carry all your supplies.',
-    variants: {
-      colors: ['Pink', 'Purple', 'Mint Green', 'Black'],
-      sizes: [
-        { label: 'Small', price: 350 },
-        { label: 'Large', price: 450 }
-      ]
-    }
-  },
-  {
-    id: 'pencil-case',
-    name: 'Pencil Case',
-    price: 80,
-    stock: 30,
-    category: 'bags',
-    image: 'images/products/pencil-case.jpg',
-    description: 'Compact pencil case to keep pens and pencils organized.',
-    variants: {
-      colors: null,
-      sizes: [
-        { label: 'Single', price: 80 },
-        { label: 'Pack of 2', price: 150 }
-      ]
-    }
-  },
-  {
-    id: 'bond-paper',
-    name: 'Bond Paper Pack',
-    price: 120,
-    stock: 25,
-    category: 'paper',
-    image: 'images/products/bond-paper.jpg',
-    description: 'Premium bond paper pack for printing and school assignments.',
-    variants: {
-      colors: null,
-      sizes: [
-        { label: 'A4, 500 sheets', price: 120 },
-        { label: 'Long, 500 sheets', price: 150 }
-      ]
-    }
-  },
-  {
-    id: 'scissors',
-    name: 'Scissors',
-    price: 25,
-    stock: 35,
-    category: 'tools',
-    image: 'images/products/scissors.jpg',
-    description: 'Safety scissors with a cute design for arts and crafts.',
-    variants: {
-      colors: null,
-      sizes: [
-        { label: 'Single', price: 25 },
-        { label: 'Pack of 2', price: 45 }
-      ]
-    }
-  },
-  {
-    id: 'glue',
-    name: 'Glue',
-    price: 20,
-    stock: 45,
-    category: 'art',
-    image: 'images/products/glue.jpg',
-    description: 'Washable school glue for paper crafts and projects.',
-    variants: {
-      colors: null,
-      sizes: [
-        { label: 'Single', price: 20 },
-        { label: 'Pack of 3', price: 50 }
-      ]
-    }
-  }
-];
 
 const CATEGORIES = [
   { id: 'all', name: 'All' },
@@ -210,86 +11,39 @@ const CATEGORIES = [
   { id: 'bags', name: 'Bags' }
 ];
 
-let products = loadProducts();
+let products = [];
 
-function getPublishedCatalog() {
-  const catalog = window.STUDYBUDDY_PUBLISHED_CATALOG;
-  const remoteHost = location.hostname !== 'localhost' &&
-    location.hostname !== '127.0.0.1' &&
-    (location.protocol === 'https:' || /(^|\.)github\.io$/i.test(location.hostname));
-
-  if (
-    !remoteHost ||
-    !catalog ||
-    !Array.isArray(catalog.products) ||
-    typeof catalog.version !== 'string'
-  ) {
-    return null;
-  }
-  return catalog;
-}
-
-function loadProducts() {
-  const publishedCatalog = getPublishedCatalog();
-  const stored = localStorage.getItem(PRODUCTS_STORAGE_KEY);
-
-  if (
-    publishedCatalog &&
-    localStorage.getItem(PUBLISHED_CATALOG_VERSION_KEY) !== publishedCatalog.version
-  ) {
-    const publishedProducts = publishedCatalog.products.map(product => ({ ...product }));
-    localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(publishedProducts));
-    localStorage.setItem(PUBLISHED_CATALOG_VERSION_KEY, publishedCatalog.version);
-    return publishedProducts;
-  }
-
-  if (stored) {
-    try {
-      const parsed = JSON.parse(stored);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    } catch (e) {
-      // fall back to defaults
-    }
-  }
-  if (publishedCatalog) {
-    return publishedCatalog.products.map(product => ({ ...product }));
-  }
-  return DEFAULT_PRODUCTS.map(p => ({ ...p }));
-}
-
-function saveProducts() {
-  localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
-  window.dispatchEvent(new Event('productsUpdated'));
-}
-
-function downloadPublishedCatalog() {
-  const catalog = {
-    version: `${new Date().toISOString()}-${Math.random().toString(36).slice(2, 8)}`,
-    products: getProducts()
+function mapProduct(row) {
+  return {
+    ...row,
+    price: Number(row.price),
+    stock: Number(row.stock),
+    variants: row.variants || { colors: null, sizes: null }
   };
-  const contents = `window.STUDYBUDDY_PUBLISHED_CATALOG = ${JSON.stringify(catalog, null, 2)};\n`;
-  const file = new Blob([contents], { type: 'application/javascript' });
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'products-public.js';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+async function loadProducts() {
+  const client = await supabaseReady;
+  const { data, error } = await client.from('products').select('*').order('name');
+  if (error) throw error;
+  products = data.map(mapProduct);
+  window.dispatchEvent(new Event('productsUpdated'));
+  return products;
+}
+
+const productsReady = loadProducts();
 
 function getProducts() {
   return products;
 }
 
 function getProduct(id) {
-  return products.find(p => p.id === id);
+  return products.find(product => product.id === id);
 }
 
 function getProductsByCategory(categoryId) {
   if (categoryId === 'all') return products;
-  return products.filter(p => p.category === categoryId);
+  return products.filter(product => product.category === categoryId);
 }
 
 function formatPrice(amount) {
@@ -300,12 +54,12 @@ function resolveImagePath(image) {
   const source = typeof image === 'string' ? image.trim() : '';
   if (/^(?:data:image\/|https?:\/\/|blob:)/i.test(source)) return source;
 
-  const isAdmin = location.pathname.includes('/admin/');
+  const isAdminPage = location.pathname.includes('/admin/');
   const relativePath = source
     .replace(/\\/g, '/')
     .replace(/^\/+/, '')
     .replace(/^(?:\.\/)+/, '');
-  return (isAdmin ? '../' : '') + (relativePath || 'images/placeholder.svg');
+  return (isAdminPage ? '../' : '') + (relativePath || 'images/placeholder.svg');
 }
 
 function showProductImageFallback(imageElement) {
@@ -321,99 +75,119 @@ function slugify(text) {
     .replace(/^-|-$/g, '');
 }
 
-function variantKey(color, size) {
-  return `${color || ''}|${size || ''}`;
-}
-
 function validateProduct({ name, price, stock, category }) {
-  if (!name || !String(name).trim()) {
-    throw new Error('Product name is required.');
-  }
-  const p = Number(price);
-  if (!Number.isFinite(p) || p < 0) {
+  if (!name || !String(name).trim()) throw new Error('Product name is required.');
+  const parsedPrice = Number(price);
+  if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
     throw new Error('Price must be a valid non-negative number.');
   }
-  const s = Math.floor(Number(stock));
-  if (!Number.isFinite(s) || s < 0) {
+  const parsedStock = Math.floor(Number(stock));
+  if (!Number.isFinite(parsedStock) || parsedStock < 0) {
     throw new Error('Stock must be a valid non-negative whole number.');
   }
-  if (!category) {
-    throw new Error('Category is required.');
-  }
-  return { name: String(name).trim(), price: p, stock: s, category: String(category) };
+  if (!category) throw new Error('Category is required.');
+  return {
+    name: String(name).trim(),
+    price: parsedPrice,
+    stock: parsedStock,
+    category: String(category)
+  };
 }
 
-function addProduct(product) {
-  const cleaned = validateProduct(product);
-  const id = product.id || slugify(cleaned.name);
-  if (getProduct(id)) {
-    throw new Error('A product with this name already exists.');
+async function uploadProductImage(file) {
+  if (!file || file.size > 2 * 1024 * 1024) {
+    throw new Error('Image must be no larger than 2 MB.');
   }
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new Error('Choose a JPG, PNG, or WEBP image.');
+  }
+  const client = await supabaseReady;
+  const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+  const objectName = `${crypto.randomUUID()}.${extension}`;
+  const { error } = await client.storage.from('product-images').upload(objectName, file, {
+    cacheControl: '3600',
+    upsert: false,
+    contentType: file.type
+  });
+  if (error) throw error;
+  return client.storage.from('product-images').getPublicUrl(objectName).data.publicUrl;
+}
+
+async function addProduct(product) {
+  if (!isAdmin()) throw new Error('Only the authorized administrator can manage products.');
+  const cleaned = validateProduct(product);
   const newProduct = {
-    id,
-    name: cleaned.name,
-    price: cleaned.price,
-    stock: cleaned.stock,
-    category: cleaned.category,
+    id: product.id || slugify(cleaned.name),
+    ...cleaned,
     image: product.image || 'images/placeholder.svg',
     description: product.description || '',
     variants: product.variants || { colors: null, sizes: null }
   };
-  products.push(newProduct);
-  saveProducts();
-  return newProduct;
+  const client = await supabaseReady;
+  const { data, error } = await client.from('products').insert(newProduct).select().single();
+  if (error) throw error;
+  products.push(mapProduct(data));
+  window.dispatchEvent(new Event('productsUpdated'));
+  return mapProduct(data);
 }
 
-function updateProduct(id, changes) {
-  const idx = products.findIndex(p => p.id === id);
-  if (idx === -1) {
-    throw new Error('Product not found.');
-  }
-  const merged = { ...products[idx], ...changes };
-  validateProduct(merged);
-  products[idx] = merged;
-  saveProducts();
-  return products[idx];
+async function updateProduct(id, changes) {
+  if (!isAdmin()) throw new Error('Only the authorized administrator can manage products.');
+  const existing = getProduct(id);
+  if (!existing) throw new Error('Product not found.');
+  const cleaned = validateProduct({ ...existing, ...changes });
+  const updates = {
+    ...cleaned,
+    image: changes.image === undefined ? existing.image : changes.image,
+    description: changes.description === undefined ? existing.description : changes.description,
+    variants: changes.variants === undefined ? existing.variants : changes.variants
+  };
+  const client = await supabaseReady;
+  const { data, error } = await client.from('products').update(updates).eq('id', id).select().single();
+  if (error) throw error;
+  const updated = mapProduct(data);
+  products = products.map(product => product.id === id ? updated : product);
+  window.dispatchEvent(new Event('productsUpdated'));
+  return updated;
 }
 
-function deleteProduct(id) {
-  const exists = getProduct(id);
-  if (!exists) {
-    throw new Error('Product not found.');
-  }
-  products = products.filter(p => p.id !== id);
-  saveProducts();
-  return exists;
+async function deleteProduct(id) {
+  if (!isAdmin()) throw new Error('Only the authorized administrator can manage products.');
+  const existing = getProduct(id);
+  if (!existing) throw new Error('Product not found.');
+  const client = await supabaseReady;
+  const { error } = await client.from('products').delete().eq('id', id);
+  if (error) throw error;
+  products = products.filter(product => product.id !== id);
+  window.dispatchEvent(new Event('productsUpdated'));
+  return existing;
 }
 
-function reduceStock(productId, qty) {
-  const product = getProduct(productId);
-  if (!product) return false;
-  const q = Math.floor(Number(qty));
-  if (!Number.isFinite(q) || q < 0) return false;
-  if (product.stock < q) return false;
-  product.stock -= q;
-  saveProducts();
-  return true;
-}
-
-function restoreStock(productId, qty) {
-  const product = getProduct(productId);
-  if (!product) return;
-  const q = Math.floor(Number(qty));
-  if (!Number.isFinite(q) || q < 0) return;
-  product.stock += q;
-  saveProducts();
+function downloadPublishedCatalog() {
+  const catalog = {
+    version: new Date().toISOString(),
+    products: getProducts()
+  };
+  const contents = `window.STUDYBUDDY_PUBLISHED_CATALOG = ${JSON.stringify(catalog, null, 2)};\n`;
+  const file = new Blob([contents], { type: 'application/javascript' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'products-public.js';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function getLowStockProducts() {
-  return products.filter(p => p.stock > 0 && p.stock <= LOW_STOCK_THRESHOLD);
+  return products.filter(product => product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD);
 }
 
 function getOutOfStockProducts() {
-  return products.filter(p => p.stock <= 0);
+  return products.filter(product => product.stock <= 0);
 }
 
 function getTotalStockValue() {
-  return products.reduce((sum, p) => sum + p.price * p.stock, 0);
+  return products.reduce((sum, product) => sum + product.price * product.stock, 0);
 }

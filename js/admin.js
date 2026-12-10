@@ -29,7 +29,7 @@ function renderAdminSidebar() {
         </ul>
       </nav>
       <div class="admin-footer-note">
-        <p>Frontend demo — data saved in browser only.</p>
+        <p>Shared catalog and orders sync through Supabase.</p>
       </div>
     </aside>
   `;

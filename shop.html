@@ -66,10 +66,6 @@
   <script src="js/orders.js"></script>
   <script src="js/main.js"></script>
   <script>
-    authReady.then(() => {
-      if (!isLoggedIn()) location.href = 'login.html';
-    });
-
     renderHeader();
     renderFooter();
     initMobileMenu();
@@ -314,7 +310,17 @@
       <button class="filter-btn ${c.id === activeCat ? 'active' : ''}" onclick="location.href='shop.html?cat=${c.id}'"><span aria-hidden="true">${categoryIcons[c.id] || '✦'}</span>${categoryLabels[c.id] || c.name}</button>
     `).join('');
 
-    renderProducts(activeCat);
+    dataReady.then(() => {
+      if (!isLoggedIn()) {
+        location.href = 'login.html';
+        return;
+      }
+      renderProducts(activeCat);
+    }).catch(error => {
+      noResults.textContent = 'We could not load products. Please refresh the page and try again.';
+      noResults.style.display = 'block';
+      console.error('Product loading failed:', error);
+    });
   </script>
 </body>
 </html>

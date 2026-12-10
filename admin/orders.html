@@ -89,9 +89,9 @@
       }).join('');
     }
 
-    window.changeStatus = function(orderNumber, newStatus) {
+    window.changeStatus = async function(orderNumber, newStatus) {
       try {
-        updateOrderStatus(orderNumber, newStatus);
+        await updateOrderStatus(orderNumber, newStatus);
         toast(`Order #${orderNumber.slice(-6)} set to ${newStatus}.`, 'success');
         renderOrders();
       } catch (e) {
@@ -100,12 +100,12 @@
       }
     };
 
-    window.cancelOrderUI = function(orderNumber) {
+    window.cancelOrderUI = async function(orderNumber) {
       const order = getOrder(orderNumber);
       if (!order) return;
       if (!confirm(`Cancel order #${order.number}?\nCustomer: ${order.customer ? order.customer.name : 'Unknown'}\nStock will be restored.`)) return;
       try {
-        updateOrderStatus(orderNumber, 'Cancelled');
+        await updateOrderStatus(orderNumber, 'Cancelled');
         toast('Order cancelled. Stock restored.', 'success');
         renderOrders();
       } catch (e) {
@@ -131,7 +131,13 @@
       );
     };
 
-    renderOrders();
+    dataReady.then(() => {
+      if (isAdmin()) renderOrders();
+    }).catch(error => {
+      document.getElementById('order-table').innerHTML =
+        '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">Could not load orders.</td></tr>';
+      console.error('Admin order loading failed:', error);
+    });
   </script>
 </body>
 </html>

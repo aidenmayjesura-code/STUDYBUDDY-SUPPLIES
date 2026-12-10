@@ -98,7 +98,7 @@
       }).join('');
     }
 
-    window.updateInvStock = function(id) {
+    window.updateInvStock = async function(id) {
       const p = getProduct(id);
       if (!p) return;
       const input = document.getElementById('inv-stock-'+id);
@@ -108,7 +108,7 @@
         return;
       }
       try {
-        updateProduct(id, { stock: val });
+        await updateProduct(id, { stock: val });
         toast(`${p.name} stock set to ${val}.`, 'success');
         renderStats();
         renderInventory();
@@ -117,9 +117,14 @@
       }
     };
 
-    renderStats();
-    document.getElementById('low-stock-threshold').textContent = LOW_STOCK_THRESHOLD;
-    renderInventory();
+    productsReady.then(() => {
+      renderStats();
+      document.getElementById('low-stock-threshold').textContent = LOW_STOCK_THRESHOLD;
+      renderInventory();
+    }).catch(error => {
+      toast('Could not load inventory from Supabase.', 'error');
+      console.error('Inventory loading failed:', error);
+    });
   </script>
 </body>
 </html>

@@ -37,12 +37,17 @@
   <script src="js/orders.js"></script>
   <script src="js/main.js"></script>
   <script>
-    authReady.then(() => {
+    dataReady.then(() => {
       if (!isLoggedIn()) {
         location.href = 'login.html';
         return;
       }
       renderOrders();
+    }).catch(error => {
+      ordersList.innerHTML = '';
+      ordersEmpty.style.display = 'none';
+      ordersError.hidden = false;
+      console.error('Order loading failed:', error);
     });
 
     renderHeader();
@@ -115,6 +120,7 @@
         ordersList.innerHTML = '';
         ordersEmpty.style.display = 'none';
         ordersError.hidden = false;
+        console.error('Order loading failed:', error);
         return;
       }
 
